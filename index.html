@@ -17,7 +17,7 @@ button{font:inherit;font-weight:700;min-height:44px;padding:0 18px;border-radius
 button.alt{background:transparent;color:var(--ink)}
 button:focus-visible,label:focus-within{outline:3px solid var(--brick);outline-offset:2px}
 button:disabled{opacity:.5;cursor:default}
-a{color:var(--brick)}
+a{color:light-dark(#a82c16,#ff6a4d)}
 pre,.scroll{overflow-x:auto}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
@@ -40,13 +40,8 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 <header>
 <h1>Contrôleur de factures</h1>
 <p class="accroche">Préparez vos factures à la réforme, avant qu'elles soient refusées</p>
-<p class="emission">📤 Cet outil concerne uniquement les factures que vous <strong>émettez</strong> (vos ventes).</p>
-<ul class="pourquoi">
-<li>✅ <strong>Savoir si vous êtes prêt</strong> pour la réforme.</li>
-<li>📉 <strong>Réduire les erreurs</strong> qui provoquent des refus (par le client) ou des rejets (par la plateforme).</li>
-<li>👥 <strong>Former vos équipes</strong> aux nouvelles mentions et choisir les champs facultatifs à rendre obligatoires chez vous.</li>
-<li>🗂️ <strong>Nettoyer vos fichiers</strong> et anticiper le choix de la bonne adresse de routage (où livrer la facture du client).</li>
-</ul>
+<p class="pourquoi">✅&nbsp;Être prêt à temps · 📉&nbsp;Éviter les refus · 👥&nbsp;Former vos équipes · 🗂️&nbsp;Nettoyer vos fichiers</p>
+<p class="emission">📤&nbsp;Uniquement pour les factures que vous <strong>émettez</strong> (vos ventes).</p>
 <button id="ouvrirReglages" class="alt" type="button">⚙️ Paramètres</button>
 </header>
 
@@ -64,7 +59,6 @@ h2 .etape{color:var(--brick)}
 #regles small{color:var(--mute);white-space:nowrap}
 @media(max-width:600px){#regles{columns:1}}
 summary{cursor:pointer;font-weight:700;padding:2px 0}
-button.lien{background:none;border:0;padding:0;color:var(--brick);text-decoration:underline;font-weight:500}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}
 #drop{display:grid;place-items:center;text-align:center;gap:8px;min-height:130px;border:2px dashed var(--line);border-radius:10px;padding:16px;cursor:pointer}
 #drop.over{border-color:var(--brick);background:color-mix(in srgb,var(--brick) 8%,transparent)}
@@ -82,19 +76,14 @@ dt{color:var(--mute)}dd{margin:0;font-weight:500;overflow-wrap:anywhere}
 #todo{margin:0;padding-inline-start:22px;display:grid;gap:8px}
 #todo[hidden]{display:none}
 #messageBloc{margin-top:16px}
-.etapes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
-.etapes div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
-.etapes span{display:block;font-size:14px;color:var(--mute);margin-top:4px}
-@media(max-width:600px){.etapes{grid-template-columns:1fr}}
+.titreOnglet{font-size:28px;margin:8px 0 14px}
 #todo{list-style:none;padding:0}
 #todo label{display:flex;gap:10px;align-items:baseline;cursor:pointer}
 .grand{font-size:32px;font-weight:800;margin:4px 0 14px}
 .accroche{font-size:20px;font-weight:800}
-.emission{border-left:4px solid var(--brick);background:var(--panel);padding:8px 12px}
-.pourquoi{display:grid;grid-template-columns:1fr 1fr;gap:6px 20px;list-style:none;padding:0;text-align:left}
-@media(max-width:600px){.pourquoi{grid-template-columns:1fr}}
 .bandeau{font-size:18px;font-weight:700;border:2px solid currentColor;border-radius:10px;padding:12px 14px;margin:12px 0 14px}
-header .accroche,header .emission{color:var(--ink)}
+header .accroche,header .pourquoi,header .emission{color:var(--ink)}
+header .pourquoi{max-width:none}
 .ligne{font-size:17px}
 .ligne span{font-weight:800;padding:2px 10px;border-radius:6px;border:1px solid currentColor}
 .question{margin-bottom:12px}
@@ -106,11 +95,13 @@ header .accroche,header .emission{color:var(--ink)}
 .compte strong{display:block;font-size:36px;line-height:1.2}
 #todo li.titre{font-size:18px;font-weight:800;margin-top:10px}
 #todo .conseil{display:block;color:var(--mute)}
-#todo input,#actions input{flex:none;width:18px;height:18px}
+#todo input,#actions input,.actions input{flex:none;width:18px;height:18px}
 table.info{width:100%;border-collapse:collapse;font-size:14px}
 table.info th,table.info td{border:1px solid var(--line);padding:8px;text-align:left;vertical-align:top}
 #onglet-reforme li{margin-bottom:8px}
-#actions label{display:flex;gap:8px;align-items:baseline;padding:4px 0;cursor:pointer}
+.facultatifs{margin-top:16px}
+#listeFacultatifs li{margin-bottom:8px}
+#actions label,.actions label{display:flex;gap:8px;align-items:baseline;padding:4px 0;cursor:pointer}
 textarea{width:100%;font:inherit;font-size:14px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px;resize:vertical}
 </style>
 <dialog id="reglages">
@@ -122,14 +113,15 @@ textarea{width:100%;font:inherit;font-size:14px;background:var(--bg);color:var(-
 </dialog>
 
 <nav role="tablist">
-<button type="button" role="tab" data-onglet="reforme" aria-selected="true">1 · Comprendre la réforme</button>
-<button type="button" role="tab" data-onglet="pret" aria-selected="false">2 · Suis-je prêt ? Les étapes à respecter</button>
-<button type="button" role="tab" data-onglet="verif" aria-selected="false">3 · Vérifier les données manquantes de ma facture</button>
-<button type="button" role="tab" data-onglet="ref" aria-selected="false">4 · Vérifier mon référentiel client</button>
+<button type="button" role="tab" data-onglet="reforme" aria-selected="true">1 · La réforme</button>
+<button type="button" role="tab" data-onglet="pret" aria-selected="false">2 · Suis-je prêt ?</button>
+<button type="button" role="tab" data-onglet="verif" aria-selected="false">3 · Ma facture</button>
+<button type="button" role="tab" data-onglet="ref" aria-selected="false">4 · Mes clients</button>
 </nav>
 
 <main>
 <div id="onglet-reforme">
+<h2 class="titreOnglet">Comprendre la réforme</h2>
 <p id="rebours" class="grand"></p>
 <p>Cliquez sur une question pour afficher la réponse.</p>
 <details class="panel question">
@@ -194,6 +186,22 @@ textarea{width:100%;font:inherit;font-size:14px;background:var(--bg);color:var(-
 <li><strong>Une plateforme agréée devient obligatoire.</strong> C'est un prestataire immatriculé par l'administration, qui envoie et reçoit vos factures.</li>
 <li><strong>4 nouvelles mentions :</strong> le SIREN du client, l'adresse de livraison si elle est différente, la nature des opérations (biens, services ou les deux) et, le cas échéant, l'option pour le paiement de la TVA d'après les débits.</li>
 <li><strong>Des ventes à déclarer (« e-reporting ») :</strong> pour les clients particuliers ou étrangers, les données sont transmises à l'administration.</li>
+<li><strong>Refus ou rejet :</strong> une facture peut être refusée par votre client, ou rejetée par la plateforme si une donnée essentielle manque ou est fausse.</li>
+</ul>
+</details>
+<details class="panel question">
+<summary>📬 Pourquoi me faut-il des données propres et une adresse de routage ?</summary>
+<p><strong>Avec la facture électronique, ce sont des logiciels qui lisent vos données, pas une personne.</strong> Une erreur qu'un client corrigeait de tête peut maintenant bloquer la facture.</p>
+<ul>
+<li><strong>Un SIREN faux ou absent :</strong> la facture peut être rejetée, ou partir vers la mauvaise entreprise.</li>
+<li><strong>Un doublon dans le fichier clients :</strong> on corrige une fiche, et on facture avec l'autre.</li>
+<li><strong>Une facture bloquée :</strong> c'est un paiement qui prend du retard.</li>
+</ul>
+<p><strong>L'adresse de routage, c'est l'adresse de livraison de la facture.</strong> Son nom officiel est « adresse électronique de facturation ». Ce n'est pas un e-mail : elle est construite à partir du SIREN du client. Elle indique à votre plateforme où déposer la facture.</p>
+<ul>
+<li><strong>Un client peut en avoir plusieurs</strong>, par exemple une par établissement ou par service. Demandez-lui laquelle utiliser.</li>
+<li><strong>Où la trouver ?</strong> Dans l'<a href="https://facturation.chorus-pro.gouv.fr/annuaire/#/" target="_blank" rel="noopener">annuaire officiel de la facturation électronique</a>, gratuit et sans compte.</li>
+<li><strong>Quand s'en occuper ?</strong> Avant le 1er septembre 2027, en même temps que le nettoyage de votre fichier clients (onglet 4).</li>
 </ul>
 </details>
 <details class="panel question">
@@ -208,26 +216,75 @@ textarea{width:100%;font:inherit;font-size:14px;background:var(--bg);color:var(-
 </table>
 <p class="note">Amendes de la réforme : pas de sanction pour une première infraction (sur l'année en cours et les 3 précédentes) réparée spontanément ou dans les 30 jours suivant la demande de l'administration.</p>
 </details>
-<p class="note">Sources officielles, consultées le 27/12/2026 : <a href="https://www.economie.gouv.fr/tout-savoir-sur-la-facturation-electronique-pour-les-entreprises" target="_blank" rel="noopener">calendrier</a> · <a href="https://entreprendre.service-public.gouv.fr/actualites/A18802" target="_blank" rel="noopener">amendes de la réforme</a> · <a href="https://entreprendre.service-public.gouv.fr/vosdroits/F23208" target="_blank" rel="noopener">règles de facturation</a> · <a href="https://entreprendre.service-public.gouv.fr/vosdroits/F31808" target="_blank" rel="noopener">mentions obligatoires</a></p>
+<details class="panel question">
+<summary>🛠️ Comment fonctionne cet outil ?</summary>
+<ol>
+<li><strong>Vous déposez une facture</strong> en PDF (onglet 3). L'outil en lit le texte. Une facture scannée, qui n'est qu'une image, n'est pas lue.</li>
+<li><strong>Il cherche 29 mentions</strong>, à partir de mots-clés comme « SIREN » ou « Date d'échéance ».</li>
+<li><strong>Il vérifie que les valeurs sont cohérentes :</strong> numéros SIREN et de TVA bien formés, calculs justes, dates possibles.</li>
+<li><strong>Il donne un score :</strong> 1 point par mention présente, ½ point si elle est douteuse, 0 si elle est absente. Ce qui ne s'applique pas à votre facture ne compte pas.</li>
+<li><strong>Il prépare un message</strong> avec les points à corriger que vous gardez cochés.</li>
+</ol>
+<p>L'onglet 4 suit la même logique pour votre fichier clients, ligne par ligne.</p>
+<p><strong>Le contrôle n'utilise pas d'IA : ce sont des règles fixes.</strong> La même facture donne donc toujours le même résultat. L'outil peut se tromper sur une présentation inhabituelle, et il ne vérifie pas qu'une entreprise existe.</p>
+</details>
+<details class="panel question">
+<summary>🔒 Mes données sont-elles conservées ?</summary>
+<p><strong>Non, l'outil n'enregistre ni vos factures ni votre fichier clients.</strong></p>
+<ul>
+<li><strong>Pendant l'analyse :</strong> le fichier est lu dans votre navigateur. Il ne quitte pas votre ordinateur.</li>
+<li><strong>Pour l'effacer :</strong> fermez ou rechargez la page.</li>
+<li><strong>Vos Paramètres :</strong> seules les cases cochées sont gardées, dans votre navigateur.</li>
+<li><strong>Une exception, si le bouton « Analyse IA » est affiché :</strong> le texte de la facture est envoyé à l'IA, seulement si vous cliquez dessus.</li>
+</ul>
+</details>
+<p class="note">Sources officielles, consultées le 27/12/2026 : <a href="https://www.economie.gouv.fr/tout-savoir-sur-la-facturation-electronique-pour-les-entreprises" target="_blank" rel="noopener">calendrier</a> · <a href="https://entreprendre.service-public.gouv.fr/actualites/A18802" target="_blank" rel="noopener">amendes de la réforme</a> · <a href="https://entreprendre.service-public.gouv.fr/vosdroits/F23208" target="_blank" rel="noopener">règles de facturation</a> · <a href="https://entreprendre.service-public.gouv.fr/vosdroits/F31808" target="_blank" rel="noopener">mentions obligatoires</a> · <a href="https://www.economie.gouv.fr/entreprises/quest-ce-que-lannuaire-de-la-facturation-electronique" target="_blank" rel="noopener">annuaire</a></p>
 </div>
 <div id="onglet-pret" hidden>
 <section class="panel">
 <h2>Suis-je prêt ? Les étapes à respecter</h2>
 <p class="geste">Suivez les étapes dans l'ordre et cochez ce qui est déjà fait.</p>
 <div id="actions">
-<label><input type="checkbox"> <span><strong>1 ·</strong> Choisir une plateforme agréée pour recevoir les factures (obligatoire depuis septembre 2026)</span></label>
-<label><input type="checkbox"> <span><strong>2 ·</strong> Vérifier que mon logiciel de facturation sait produire une facture électronique</span></label>
-<label><input type="checkbox"> <span><strong>3 ·</strong> Ajouter les 4 nouvelles mentions à mon modèle de facture</span></label>
-<label><input type="checkbox"> <span><strong>4 ·</strong> Compléter mon fichier clients : SIREN, n° de TVA, adresses (onglet 4)</span></label>
-<label><input type="checkbox"> <span><strong>5 ·</strong> Tester une facture récente dans l'onglet 3</span></label>
-<label><input type="checkbox"> <span><strong>6 ·</strong> Informer la personne qui fait ou saisit les factures</span></label>
+<label><input type="checkbox"> <span><strong>1 · Ma plateforme :</strong> choisir une plateforme agréée pour recevoir mes factures (obligatoire depuis septembre 2026), puis pour les émettre (septembre 2027)</span></label>
+<label><input type="checkbox"> <span><strong>2 · Mon logiciel :</strong> vérifier que mon logiciel de facturation est relié à cette plateforme</span></label>
+<label><input type="checkbox"> <span><strong>3 · Mon modèle de facture :</strong> ajouter les 4 nouvelles mentions, puis tester une facture (onglet 3)</span></label>
+<label><input type="checkbox"> <span><strong>4 · Mes données clients :</strong> vérifier la qualité de mon référentiel : SIREN, n° de TVA et adresses (onglet 4)</span></label>
 </div>
 <div class="bar"><i id="pretBarre"></i></div>
-<p id="pret" role="status">0 étape(s) sur 6</p>
-<p class="note">Ces cases ne sont pas enregistrées.</p>
+<p id="pret" role="status">0 étape(s) sur 4</p>
+</section>
+<section class="panel">
+<h2>Pour aller plus loin (facultatif)</h2>
+<p class="geste">Rien d'obligatoire ici, mais c'est le bon moment pour remettre les choses à plat. Ces points ne comptent pas dans les 4 étapes.</p>
+<h3>Mes process</h3>
+<div class="actions">
+<label><input type="checkbox"> <span>Décider quels champs facultatifs rendre obligatoires chez moi (liste ci-dessous, à régler dans ⚙️ Paramètres)</span></label>
+<label><input type="checkbox"> <span>Définir le cycle de validation de mes factures : qui crée, qui vérifie, qui valide et qui corrige</span></label>
+<label><input type="checkbox"> <span>Décider qui suit les factures sur la plateforme, et qui réagit à un refus ou à un rejet</span></label>
+</div>
+<h3>Mes données</h3>
+<div class="actions">
+<label><input type="checkbox"> <span>Supprimer les doublons et archiver les clients inactifs</span></label>
+<label><input type="checkbox"> <span>Identifier les clients qui ont plusieurs adresses de routage, afin de sélectionner la ou les bonnes adresses à utiliser</span></label>
+<label><input type="checkbox"> <span>Relire mon catalogue : désignations, unités et taux de TVA</span></label>
+</div>
+<h3>Mes clients et mon équipe</h3>
+<div class="actions">
+<label><input type="checkbox"> <span>Demander à mes principaux clients les références qu'ils exigent (n° de commande, contrat, code service…)</span></label>
+<label><input type="checkbox"> <span>Former l'équipe aux nouvelles mentions et au vocabulaire de la réforme</span></label>
+<label><input type="checkbox"> <span>Faire un essai avec un client avant le 1er septembre 2027</span></label>
+</div>
+<details class="facultatifs">
+<summary>Voir les <span id=nbFacultatifs></span> champs facultatifs à passer en revue</summary>
+<p>Pour chacun, demandez-vous : un client peut-il refuser ma facture s'il manque ? Si oui, cochez-le dans ⚙️ Paramètres.</p>
+<ul id="listeFacultatifs"></ul>
+<p class="note">Attention au n° de bon de commande : il devient obligatoire dès que votre client en a établi un.</p>
+</details>
+<p class="note">Les cases de cet onglet ne sont pas enregistrées.</p>
 </section>
 </div>
 <div id="onglet-ref" hidden>
+<h2 class="titreOnglet">Vérifier mon référentiel client</h2>
 <section class="panel">
 <h2><span class="etape">Étape 1 ·</span> Déposez votre fichier clients</h2>
 <p class="geste">Un fichier CSV (dans Excel : « Enregistrer sous », format CSV), avec les colonnes <strong>nom, siren, tva, adresse, code postal, ville, pays</strong>.</p>
@@ -252,11 +309,8 @@ textarea{width:100%;font:inherit;font-size:14px;background:var(--bg);color:var(-
 </div>
 </div>
 <div id="onglet-verif" hidden>
-<div class="etapes">
-<div><strong>1 · Vous déposez</strong><span>Votre facture en PDF. Pas de compte, rien à installer.</span></div>
-<div><strong>2 · L'outil contrôle</strong><span>Il lit la facture et relève les erreurs, mention par mention.</span></div>
-<div><strong>3 · Vous choisissez</strong><span>Cochez les points à corriger : le message est rédigé pour vous.</span></div>
-</div>
+<h2 class="titreOnglet">Vérifier les données manquantes de ma facture</h2>
+<p class="geste">Déposez votre facture, lisez le résultat, puis copiez le message de correction. Pas de compte, rien à installer.</p>
 <section class="panel">
 <h2><span class="etape">Étape 1 ·</span> Déposez votre facture</h2>
 <p id="actives" class="note" hidden></p>
@@ -265,7 +319,7 @@ textarea{width:100%;font:inherit;font-size:14px;background:var(--bg);color:var(-
 <strong>Votre facture PDF ici</strong>
 <input id="file" type="file" accept="application/pdf">
 </label>
-<button id="demo" class="lien" type="button">Pas de facture ? Essayer avec un exemple</button>
+<button id="demo" type="button" style="margin-top:12px">Pas de facture ? Essayer avec un exemple</button>
 <p id="status" role="status">Chargement du lecteur PDF…</p>
 </section>
 
@@ -291,6 +345,7 @@ tr.grp td{font-weight:800;padding-top:18px;border-bottom:2px solid var(--line);c
 <p id="ligneRegles" class="ligne" hidden>Règles de votre entreprise : <span id="verdictRegles" class="pf"></span></p>
 </div></div>
 <div class="bar"><i id="fill"></i></div>
+<p id="pfRaison" class="geste"></p>
 <p class="note">Une mention présente vaut 1 point, une mention douteuse ½ point. La plateforme est l'intermédiaire agréé par lequel passe la facture électronique : elle refuse la facture s'il manque une donnée essentielle (★).</p>
 <div id="iaBloc" hidden>
 <p class="geste">Pour un second avis, lancez l'analyse par l'IA. Le texte de la facture lui est alors envoyé.</p>
@@ -944,18 +999,22 @@ let current = null, text = '', nom = 'facture-exemple';
 
 // Phrase affichée pour le verdict « dépôt sur une plateforme »
 function verdictPlateforme(p) {
-  if (p.statut === 'rejet') return 'Serait rejetée par la plateforme : il manque ' + p.manquantes.join(', ') + '.';
+  if (p.statut === 'rejet') return 'Serait rejetée par la plateforme, car il manque : ' + p.manquantes.join(', ') + '.';
   if (p.statut === 'a_verifier') return 'À vérifier avant le dépôt : ' + p.douteuses.join(', ') + '.';
   return 'Prête pour le dépôt : les données essentielles (★) sont présentes.';
 }
 
 // Version courte, pour l'écran : le détail des données en cause est dans la liste des corrections
-const PF_COURT = {rejet: '❌ serait rejetée', a_verifier: "⚠️ à vérifier avant l'envoi", pret: '✅ prête'};
+const PF_COURT = {rejet: '❌ serait rejetée', a_verifier: "⚠️ à vérifier", pret: '✅ prête'};
 
 // Les cases des paramètres
 $('regles').innerHTML = [...new Set(METIER.map(m => m.g))].map(g => `<fieldset><legend>${g}</legend>`
   + METIER.filter(m => m.g === g).map(m => `<label><input type="checkbox" value="${m.id}"><span>${m.l} <small>${m.code}</small></span></label>`).join('')
   + '</fieldset>').join('');
+// Onglet 2 : les mêmes champs facultatifs, à passer en revue
+$('nbFacultatifs').textContent = METIER.length;
+$('listeFacultatifs').innerHTML = [...new Set(METIER.map(m => m.g))].map(g =>
+  `<li><strong>${g} :</strong> ${METIER.filter(m => m.g === g).map(m => m.l).join(', ')}</li>`).join('');
 const coches = () => [...document.querySelectorAll('#regles input:checked')].map(c => c.value);
 // Le choix est gardé dans le navigateur (s'il refuse de l'enregistrer, il reste valable tant que la page est ouverte)
 try {
@@ -1075,7 +1134,7 @@ function render(res) {
     return `<li class="titre">${titre} (${liste.length})</li>` + liste.map(r => `<li><label><input type="checkbox" checked> <span><strong>${esc(r.mention)}</strong>${r.plateforme ? ' ★' : ''}<span class="conseil">${esc(r.conseil)}</span></span></label></li>`).join('');
   }).join('');
   $('bandeau').textContent = ko ? `❌ Votre facture est à corriger.`
-    : todo.length ? '⚠️ Votre facture est presque prête : quelques points à vérifier ci-dessous.'
+    : todo.length ? `⚠️ ${todo.length} point${todo.length > 1 ? 's' : ''} à vérifier avant l'envoi : la liste est ci-dessous.`
     : '✅ Votre facture est conforme : toutes les mentions attendues sont là.';
   $('bandeau').className = 'bandeau ' + (ko ? 'ko' : todo.length ? 'wa' : 'ok');
   // Le message ne reprend que les points cochés
@@ -1093,6 +1152,10 @@ function render(res) {
     ? 'Tout est coché : décochez ce que vous ne voulez pas demander. Le message se met à jour.'
     : 'Rien à corriger : votre facture est prête à être envoyée.';
   $('fill').style.width = res.score + '%';
+  // La couleur du score suit le verdict : rouge, orange ou vert
+  $('pct').style.color = $('fill').style.background = `var(--${ko ? 'brick' : todo.length ? 'warn' : 'ok'})`;
+  $('pfRaison').hidden = res.plateforme.statut === 'pret';
+  $('pfRaison').textContent = verdictPlateforme(res.plateforme);
   $('pf').textContent = PF_COURT[res.plateforme.statut];
   $('pf').className = 'pf ' + {rejet: 'ko', a_verifier: 'wa', pret: 'ok'}[res.plateforme.statut];
   $('fields').innerHTML = Object.entries(FLD).filter(([k]) => res.champs?.[k]).map(([k, l]) => `<dt>${l}</dt><dd>${esc(res.champs[k])}</dd>`).join('');

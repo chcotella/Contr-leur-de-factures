@@ -708,14 +708,14 @@ FLD = {"type_document": "Type", "numero": "Numéro", "date": "Date", "siren_vend
 def verdict_plateforme(p):
     """Phrase affichée pour le verdict « dépôt sur une plateforme »."""
     if p["statut"] == "rejet":
-        return "Serait rejetée par la plateforme : il manque " + ", ".join(p["manquantes"]) + "."
+        return "Serait rejetée par la plateforme, car il manque : " + ", ".join(p["manquantes"]) + "."
     if p["statut"] == "a_verifier":
         return "À vérifier avant le dépôt : " + ", ".join(p["douteuses"]) + "."
     return "Prête pour le dépôt : les données essentielles (★) sont présentes."
 
 
 # Version courte, pour l'écran : le détail des données en cause est dans la liste des corrections
-PLATEFORME_COURT = {"rejet": "❌ serait rejetée", "a_verifier": "⚠️ à vérifier avant l'envoi", "pret": "✅ prête"}
+PLATEFORME_COURT = {"rejet": "❌ serait rejetée", "a_verifier": "⚠️ à vérifier", "pret": "✅ prête"}
 
 
 def message_correction(champs, todo):
@@ -865,6 +865,12 @@ def csv_clients(res):
 # ---------------------------------------------------------------------------
 
 st.set_page_config(page_title="Contrôleur de factures", page_icon="🧾", layout="centered")
+# Ce que le fichier de réglages ne permet pas : blocs sur fond blanc, cases à cocher plus visibles, grands compteurs (onglet 4)
+st.html("""<style>
+[class*="st-key-bloc_"], [data-testid="stExpander"] details {background: light-dark(#fff, #221f1c)}
+[data-testid="stCheckbox"] label:not(:has(input:checked)) > div:first-of-type {border-color: light-dark(#7d766d, #8d857b)}
+.st-key-bloc_clients_compte [data-testid="stMetricValue"] {font-size: 2.5rem}
+</style>""")
 
 
 # Contenu de l'onglet « Comprendre la réforme » (vérifié sur les sites officiels le 27/12/2026)
@@ -882,6 +888,7 @@ CHANGEMENTS = """
 - **Une plateforme agréée devient obligatoire.** C'est un prestataire immatriculé par l'administration, qui envoie et reçoit vos factures.
 - **4 nouvelles mentions :** le SIREN du client, l'adresse de livraison si elle est différente, la nature des opérations (biens, services ou les deux) et, le cas échéant, l'option pour le paiement de la TVA d'après les débits.
 - **Des ventes à déclarer (« e-reporting ») :** pour les clients particuliers ou étrangers, les données sont transmises à l'administration.
+- **Refus ou rejet :** une facture peut être refusée par votre client, ou rejetée par la plateforme si une donnée essentielle manque ou est fausse.
 """
 
 SANCTIONS = """
@@ -895,12 +902,10 @@ SANCTIONS = """
 """
 
 ACTIONS = [
-    "Choisir une plateforme agréée pour recevoir les factures (obligatoire depuis septembre 2026)",
-    "Vérifier que mon logiciel de facturation sait produire une facture électronique",
-    "Ajouter les 4 nouvelles mentions à mon modèle de facture",
-    "Compléter mon fichier clients : SIREN, n° de TVA, adresses (onglet 4)",
-    "Tester une facture récente dans l'onglet 3",
-    "Informer la personne qui fait ou saisit les factures",
+    "**Ma plateforme :** choisir une plateforme agréée pour recevoir mes factures (obligatoire depuis septembre 2026), puis pour les émettre (septembre 2027)",
+    "**Mon logiciel :** vérifier que mon logiciel de facturation est relié à cette plateforme",
+    "**Mon modèle de facture :** ajouter les 4 nouvelles mentions, puis tester une facture (onglet 3)",
+    "**Mes données clients :** vérifier la qualité de mon référentiel : SIREN, n° de TVA et adresses (onglet 4)",
 ]
 
 
@@ -947,7 +952,44 @@ CHAMPS = [
 REPERES = {"": "", "new": " 🆕 **Nouveau**", "elec": " :gray[(fichier électronique)]"}
 
 
+DONNEES_PROPRES = """
+**Avec la facture électronique, ce sont des logiciels qui lisent vos données, pas une personne.** Une erreur qu'un client corrigeait de tête peut maintenant bloquer la facture.
+
+- **Un SIREN faux ou absent :** la facture peut être rejetée, ou partir vers la mauvaise entreprise.
+- **Un doublon dans le fichier clients :** on corrige une fiche, et on facture avec l'autre.
+- **Une facture bloquée :** c'est un paiement qui prend du retard.
+
+**L'adresse de routage, c'est l'adresse de livraison de la facture.** Son nom officiel est « adresse électronique de facturation ». Ce n'est pas un e-mail : elle est construite à partir du SIREN du client. Elle indique à votre plateforme où déposer la facture.
+
+- **Un client peut en avoir plusieurs**, par exemple une par établissement ou par service. Demandez-lui laquelle utiliser.
+- **Où la trouver ?** Dans l'[annuaire officiel de la facturation électronique](https://facturation.chorus-pro.gouv.fr/annuaire/#/), gratuit et sans compte.
+- **Quand s'en occuper ?** Avant le 1er septembre 2027, en même temps que le nettoyage de votre fichier clients (onglet 4).
+"""
+
+FONCTIONNEMENT = """
+1. **Vous déposez une facture** en PDF (onglet 3). L'outil en lit le texte. Une facture scannée, qui n'est qu'une image, n'est pas lue.
+2. **Il cherche 29 mentions**, à partir de mots-clés comme « SIREN » ou « Date d'échéance ».
+3. **Il vérifie que les valeurs sont cohérentes :** numéros SIREN et de TVA bien formés, calculs justes, dates possibles.
+4. **Il donne un score :** 1 point par mention présente, ½ point si elle est douteuse, 0 si elle est absente. Ce qui ne s'applique pas à votre facture ne compte pas.
+5. **Il prépare un message** avec les points à corriger que vous gardez cochés.
+
+L'onglet 4 suit la même logique pour votre fichier clients, ligne par ligne.
+
+**Aucune IA n'intervient : ce sont des règles fixes.** La même facture donne donc toujours le même résultat. L'outil peut se tromper sur une présentation inhabituelle, et il ne vérifie pas qu'une entreprise existe.
+"""
+
+CONSERVATION = """
+**Non, l'outil n'enregistre ni vos factures ni votre fichier clients.**
+
+- **Pendant l'analyse :** le fichier est gardé en mémoire, le temps de votre visite. Il n'est copié dans aucune base de données et n'est transmis à aucune IA.
+- **Pour l'effacer :** cliquez sur la croix à côté du fichier, ou fermez la page.
+- **Vos Paramètres :** seules les cases cochées sont gardées, dans l'adresse de la page.
+- **Si vous utilisez l'outil en ligne :** votre fichier passe par le serveur de l'hébergeur pour être analysé. Par prudence, essayez d'abord avec l'exemple, ou masquez les informations confidentielles.
+"""
+
+
 def comprendre_la_reforme():
+    st.header("Comprendre la réforme", anchor=False)
     jours = (ECHEANCE - datetime.date.today()).days
     if jours > 0:
         st.markdown(f"### ⏳ Vous êtes une TPE ou PME : plus que {jours} jours avant le 1er septembre 2027")
@@ -965,24 +1007,63 @@ def comprendre_la_reforme():
             st.markdown("\n".join(f"- **{nom}**{REPERES[repere]} : {texte}" for nom, texte, repere in champs))
     with st.expander("🔄 Qu'est-ce qui change pour moi ?"):
         st.markdown(CHANGEMENTS)
+    with st.expander("📬 Pourquoi me faut-il des données propres et une adresse de routage ?"):
+        st.markdown(DONNEES_PROPRES)
     with st.expander("⚠️ Qu'est-ce que je risque ?"):
         st.markdown(SANCTIONS)
         st.caption("Amendes de la réforme : pas de sanction pour une première infraction (sur l'année en cours et les "
                    "3 précédentes) réparée spontanément ou dans les 30 jours suivant la demande de l'administration.")
-    st.caption("Sources officielles, consultées le 27/12/2026 : "
+    with st.expander("🛠️ Comment fonctionne cet outil ?"):
+        st.markdown(FONCTIONNEMENT)
+    with st.expander("🔒 Mes données sont-elles conservées ?"):
+        st.markdown(CONSERVATION)
+    st.markdown(":small[Sources officielles, consultées le 27/12/2026 : "
                "[calendrier](https://www.economie.gouv.fr/tout-savoir-sur-la-facturation-electronique-pour-les-entreprises) · "
                "[amendes de la réforme](https://entreprendre.service-public.gouv.fr/actualites/A18802) · "
                "[règles de facturation](https://entreprendre.service-public.gouv.fr/vosdroits/F23208) · "
-               "[mentions obligatoires](https://entreprendre.service-public.gouv.fr/vosdroits/F31808)")
+               "[mentions obligatoires](https://entreprendre.service-public.gouv.fr/vosdroits/F31808) · "
+               "[annuaire](https://www.economie.gouv.fr/entreprises/quest-ce-que-lannuaire-de-la-facturation-electronique)]")
+
+
+# Les étapes facultatives, par thème : elles ne comptent pas dans les 4 étapes
+FACULTATIF = [
+    ("Mes process", [
+        "Décider quels champs facultatifs rendre obligatoires chez moi (liste ci-dessous, à régler dans ⚙️ Paramètres)",
+        "Définir le cycle de validation de mes factures : qui crée, qui vérifie, qui valide et qui corrige",
+        "Décider qui suit les factures sur la plateforme, et qui réagit à un refus ou à un rejet",
+    ]),
+    ("Mes données", [
+        "Supprimer les doublons et archiver les clients inactifs",
+        "Identifier les clients qui ont plusieurs adresses de routage, afin de sélectionner la ou les bonnes adresses à utiliser",
+        "Relire mon catalogue : désignations, unités et taux de TVA",
+    ]),
+    ("Mes clients et mon équipe", [
+        "Demander à mes principaux clients les références qu'ils exigent (n° de commande, contrat, code service…)",
+        "Former l'équipe aux nouvelles mentions et au vocabulaire de la réforme",
+        "Faire un essai avec un client avant le 1er septembre 2027",
+    ]),
+]
 
 
 def suis_je_pret():
-    with st.container(border=True):
-        st.subheader("Suis-je prêt ? Les étapes à respecter", anchor=False)
+    st.header("Suis-je prêt ? Les étapes à respecter", anchor=False)
+    with st.container(border=True, key="bloc_pret"):
         st.write("Suivez les étapes dans l'ordre et cochez ce qui est déjà fait.")
         faites = sum(st.checkbox(f"**{i + 1} ·** {action}", key=f"action_{i}") for i, action in enumerate(ACTIONS))
         st.progress(faites / len(ACTIONS), text=f"{faites} étape(s) sur {len(ACTIONS)}")
-        st.caption("Ces cases ne sont pas enregistrées.")
+    with st.container(border=True, key="bloc_facultatif"):
+        st.subheader("Pour aller plus loin (facultatif)", anchor=False)
+        st.write("Rien d'obligatoire ici, mais c'est le bon moment pour remettre les choses à plat. Ces points ne comptent pas dans les 4 étapes.")
+        for theme, points in FACULTATIF:
+            st.markdown(f"**{theme}**")
+            for point in points:
+                st.checkbox(point, key=f"facultatif_{point}")
+        with st.expander(f"Voir les {len(METIER)} champs facultatifs à passer en revue"):
+            st.write("Pour chacun, demandez-vous : un client peut-il refuser ma facture s'il manque ? Si oui, cochez-le dans ⚙️ Paramètres.")
+            for groupe in dict.fromkeys(m["g"] for m in METIER):
+                st.markdown(f"**{groupe} :** " + ", ".join(m["l"] for m in METIER if m["g"] == groupe))
+            st.caption("Attention au n° de bon de commande : il devient obligatoire dès que votre client en a établi un.")
+        st.caption("Les cases de cet onglet ne sont pas enregistrées.")
 
 
 def verifier_clients():
@@ -997,11 +1078,13 @@ def verifier_clients():
         st.session_state.exemple_clients = False
 
     texte = None
-    with st.container(border=True):
+    st.header("Vérifier mon référentiel client", anchor=False)
+    with st.container(border=True, key="bloc_clients_depot"):
         st.subheader("Étape 1 · Déposez votre fichier clients", anchor=False)
         st.write("Un fichier CSV (dans Excel : « Enregistrer sous », format CSV), avec les colonnes "
                  "**nom, siren, tva, adresse, code postal, ville, pays**.")
         st.caption("Pour un client particulier, ajoutez une colonne « type » avec la valeur « particulier ».")
+        st.markdown("🔒 **Démo en ligne :** utilisez l'exemple ou un fichier sans données confidentielles.")
         fichier = st.file_uploader("Fichier clients CSV", type="csv", key=f"csv{st.session_state.cle_clients}",
                                    on_change=depot, label_visibility="collapsed")
         g, d = st.columns(2)
@@ -1029,7 +1112,7 @@ def verifier_clients():
 
     fautes = [l for l in res["lignes"] if l["erreurs"]]
     doutes = [l for l in res["lignes"] if l["alertes"] and not l["erreurs"]]
-    with st.container(border=True):
+    with st.container(border=True, key="bloc_clients_compte"):
         st.subheader("Étape 2 · Lisez le résultat", anchor=False)
         if res["manquantes"]:
             st.warning("Colonnes absentes, donc non contrôlées : " + ", ".join(res["manquantes"]) + ".", icon="⚠️")
@@ -1037,7 +1120,7 @@ def verifier_clients():
         cases[0].metric("✅ Sans problème", len(res["lignes"]) - len(fautes) - len(doutes))
         cases[1].metric("❌ À corriger", len(fautes))
         cases[2].metric("⚠️ À vérifier", len(doutes))
-    with st.container(border=True):
+    with st.container(border=True, key="bloc_clients_liste"):
         st.subheader("Étape 3 · Corrigez votre fichier", anchor=False)
         if not fautes and not doutes:
             st.success("Rien à signaler sur les colonnes contrôlées.", icon="✅")
@@ -1082,19 +1165,10 @@ titre.title("Contrôleur de factures")
 if reglage.button("⚙️ Paramètres", width="stretch"):
     parametres(coches)
 st.markdown("#### Préparez vos factures à la réforme, avant qu'elles soient refusées")
-st.info("Cet outil concerne uniquement les factures que vous **émettez** (vos ventes).", icon="📤")
-POURQUOI = [
-    "✅ **Savoir si vous êtes prêt** pour la réforme.",
-    "📉 **Réduire les erreurs** qui provoquent des refus (par le client) ou des rejets (par la plateforme).",
-    "👥 **Former vos équipes** aux nouvelles mentions et choisir les champs facultatifs à rendre obligatoires chez vous.",
-    "🗂️ **Nettoyer vos fichiers** et anticiper le choix de la bonne adresse de routage (où livrer la facture du client).",
-]
-for i in (0, 2):
-    for colonne, texte_pourquoi in zip(st.columns(2), POURQUOI[i:i + 2]):
-        colonne.markdown(texte_pourquoi)
+st.markdown("✅ Être prêt à temps · 📉 Éviter les refus · 👥 Former vos équipes · 🗂️ Nettoyer vos fichiers")
+st.markdown("📤 Uniquement pour les factures que vous **émettez** (vos ventes).")
 onglet_reforme, onglet_pret, onglet_verif, onglet_ref = st.tabs([
-    "1 · Comprendre la réforme", "2 · Suis-je prêt ? Les étapes à respecter",
-    "3 · Vérifier les données manquantes de ma facture", "4 · Vérifier mon référentiel client"])
+    "1 · La réforme", "2 · Suis-je prêt ?", "3 · Ma facture", "4 · Mes clients"])
 with onglet_reforme:
     comprendre_la_reforme()
 with onglet_pret:
@@ -1117,25 +1191,20 @@ def choisir_pdf():
 
 
 with onglet_verif:
-    # --- La présentation : les 3 étapes que suit l'outil ---
-    for colonne, (etape, explication) in zip(st.columns(3), [
-            ("1 · Vous déposez", "Votre facture en PDF. Pas de compte, rien à installer."),
-            ("2 · L'outil contrôle", "Il lit la facture et relève les erreurs, mention par mention."),
-            ("3 · Vous choisissez", "Cochez les points à corriger : le message est rédigé pour vous.")]):
-        with colonne.container(border=True, height="stretch"):
-            st.markdown(f"**{etape}**")
-            st.caption(explication)
+    st.header("Vérifier les données manquantes de ma facture", anchor=False)
+    st.write("Déposez votre facture, lisez le résultat, puis copiez le message de correction. Pas de compte, rien à installer.")
 
     # --- Étape 1 : le dépôt ---
     res, texte, nom = None, None, "facture-exemple"
-    with st.container(border=True):
+    with st.container(border=True, key="bloc_depot"):
         st.subheader("Étape 1 · Déposez votre facture", anchor=False)
         if coches:
             st.caption(f"Règles de votre entreprise actives : {len(coches)} (modifiables dans ⚙️ Paramètres).")
         st.write("Glissez votre fichier PDF dans le cadre, ou cliquez sur « Upload » pour le choisir.")
+        st.markdown("🔒 **Démo en ligne :** utilisez l'exemple ou une facture sans données confidentielles.")
         fichier = st.file_uploader("Facture PDF", type="pdf", key=f"pdf{st.session_state.cle}", on_change=choisir_pdf,
                                    label_visibility="collapsed")
-        st.button("Pas de facture ? Essayer avec un exemple", on_click=choisir_exemple)
+        st.button("Pas de facture ? Essayer avec un exemple", on_click=choisir_exemple, type="primary")
         if fichier:
             try:
                 texte = lire_pdf(fichier)
@@ -1158,22 +1227,26 @@ with onglet_verif:
         douteuses = [r for r in res["mentions"] if r["statut"] == "douteuse"]
 
         # --- Étape 2 : le score et le verdict ---
-        with st.container(border=True):
+        with st.container(border=True, key="bloc_resultat"):
             st.subheader("Étape 2 · Lisez le résultat", anchor=False)
             morceaux = []
             if absentes:
                 morceaux.append(f"{len(absentes)} absente{'s' if len(absentes) > 1 else ''}")
             if douteuses:
                 morceaux.append(f"{len(douteuses)} douteuse{'s' if len(douteuses) > 1 else ''}")
+            # La couleur du score suit le verdict : rouge, orange ou vert
+            couleur = ("light-dark(#c8371e,#ff6a4d)" if absentes else "light-dark(#9a6200,#f0b84a)" if douteuses or refus
+                       else "light-dark(#1f6b3a,#6fd08f)")
             if absentes:
                 st.error(f"**Votre facture est à corriger** : mentions {', '.join(morceaux)}.", icon="❌")
             elif douteuses or refus:
-                st.warning("**Votre facture est presque prête** : quelques points à vérifier ci-dessous.", icon="⚠️")
+                n = len(douteuses) + len(refus)
+                st.warning(f"**{n} point{'s' if n > 1 else ''} à vérifier avant l'envoi** : la liste est ci-dessous.", icon="⚠️")
             else:
                 st.success("**Votre facture est conforme** : toutes les mentions attendues sont là.", icon="✅")
             cases = st.columns(3 if coches else 2)
-            cases[0].metric("Score de conformité", f"{res['score']} %",
-                            help="Une mention présente vaut 1 point, une mention douteuse ½ point, une mention absente 0.")
+            cases[0].markdown("Score de conformité", help="Une mention présente vaut 1 point, une mention douteuse ½ point, une mention absente 0.")
+            cases[0].html(f'<div style="font-size:4rem;font-weight:800;line-height:1;color:{couleur}">{res["score"]} %</div>')
             cases[1].metric("Dépôt sur une plateforme", PLATEFORME_COURT[res["plateforme"]["statut"]],
                             help="La facture électronique passe par une plateforme agréée. Pendant la période de transition, elle "
                                  "lit les données essentielles (★) du PDF et refuse la facture s'il en manque une.")
@@ -1181,10 +1254,13 @@ with onglet_verif:
                 cases[2].metric("Règles de votre entreprise",
                                 f"{'❌' if refus else '✅'} {len(coches) - len(refus)} sur {len(coches)}",
                                 help="Ces règles ne changent pas le score, qui ne porte que sur les mentions légales.")
-            st.progress(res["score"] / 100)
+            st.html(f'<div style="height:12px;border-radius:6px;background:rgba(128,128,128,.3)">'
+                    f'<div style="height:100%;border-radius:6px;width:{res["score"]}%;background:{couleur}"></div></div>')
+            if res["plateforme"]["statut"] != "pret":
+                st.write(verdict_plateforme(res["plateforme"]))  # la raison : les données ★ en cause
 
         # --- Étape 3 : les corrections, d'abord les absentes, puis les douteuses, puis les règles de l'entreprise ---
-        with st.container(border=True):
+        with st.container(border=True, key="bloc_corrections"):
             st.subheader("Étape 3 · Choisissez les points à corriger", anchor=False)
             todo = absentes + douteuses + refus
             if todo:

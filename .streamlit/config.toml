@@ -1,0 +1,23 @@
+# Couleurs et police de l'application (les mêmes que la version web)
+[theme]
+font = "'Schibsted Grotesk':https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap"
+headingFontSizes = ["2.75rem", "1.75rem", "1.4rem", "1.2rem"]
+metricValueFontSize = "1.4rem"
+metricValueFontWeight = 700
+baseRadius = "10px"
+
+[theme.light]
+primaryColor = "#c8371e"
+backgroundColor = "#e7e4df"
+secondaryBackgroundColor = "#f3f0ec"
+textColor = "#141210"
+borderColor = "#d4cfc8"
+linkColor = "#a82c16"
+
+[theme.dark]
+primaryColor = "#ff6a4d"
+backgroundColor = "#171513"
+secondaryBackgroundColor = "#221f1c"
+textColor = "#efebe6"
+borderColor = "#3a352f"
+linkColor = "#ff6a4d"

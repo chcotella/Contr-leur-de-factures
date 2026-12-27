@@ -1,2 +1,2 @@
-streamlit
-pypdf
+streamlit==1.68.0
+pypdf==7.4.0
