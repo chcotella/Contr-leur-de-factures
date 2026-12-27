@@ -1,0 +1,1212 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contrôleur de factures</title>
+<meta name="claude:search" content="Outil qui contrôle une facture PDF : il lit le texte et vérifie les mentions obligatoires françaises, dont les nouvelles mentions de la facturation électronique. On dépose un PDF et on obtient un score de conformité, un tableau mention par mention et les corrections à faire. Ressemble à un vérificateur de conformité ou à une checklist de facture.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#221f1c);--ink:light-dark(#141210,#efebe6);--mute:light-dark(#5c5650,#a8a098);--line:light-dark(#d4cfc8,#3a352f);--brick:light-dark(#c8371e,#ff6a4d);--ok:light-dark(#1f6b3a,#6fd08f);--warn:light-dark(#9a6200,#f0b84a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-weight:800;line-height:1.05;margin:0}
+button{font:inherit;font-weight:700;min-height:44px;padding:0 18px;border-radius:8px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
+button.alt{background:transparent;color:var(--ink)}
+button:focus-visible,label:focus-within{outline:3px solid var(--brick);outline-offset:2px}
+button:disabled{opacity:.5;cursor:default}
+a{color:var(--brick)}
+pre,.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+header{padding:28px 16px 8px;max-width:860px;margin:auto}
+header h1{font-size:clamp(32px,6vw,52px)}
+header p{max-width:62ch;color:var(--mute);margin:10px 0 0}
+header button{margin-top:14px}
+nav{max-width:860px;margin:auto;padding:8px 16px 0;display:flex;flex-wrap:wrap;gap:4px}
+nav button{background:none;color:var(--mute);border:0;border-bottom:3px solid transparent;border-radius:0;padding:0 12px}
+nav button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--brick)}
+dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:20px;width:min(760px,94vw)}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+</style>
+<header>
+<h1>Contrôleur de factures</h1>
+<p class="accroche">Préparez vos factures à la réforme, avant qu'elles soient refusées</p>
+<p class="emission">📤 Cet outil concerne uniquement les factures que vous <strong>émettez</strong> (vos ventes).</p>
+<ul class="pourquoi">
+<li>✅ <strong>Savoir si vous êtes prêt</strong> pour la réforme.</li>
+<li>📉 <strong>Réduire les erreurs</strong> qui provoquent des refus (par le client) ou des rejets (par la plateforme).</li>
+<li>👥 <strong>Former vos équipes</strong> aux nouvelles mentions et choisir les champs facultatifs à rendre obligatoires chez vous.</li>
+<li>🗂️ <strong>Nettoyer vos fichiers</strong> et anticiper le choix de la bonne adresse de routage (où livrer la facture du client).</li>
+</ul>
+<button id="ouvrirReglages" class="alt" type="button">⚙️ Paramètres</button>
+</header>
+
+<style>
+main{max-width:860px;margin:auto;padding:16px}
+main .panel{margin-bottom:16px}
+h2{font-size:24px}
+h2 .etape{color:var(--brick)}
+.geste{margin:8px 0 14px}
+.ligne{margin:4px 0}
+#regles{columns:2;column-gap:24px}
+#regles fieldset{break-inside:avoid;border:0;margin:0 0 14px;padding:0}
+#regles legend{font-weight:700;padding:0;margin-bottom:4px}
+#regles label{display:flex;gap:8px;align-items:baseline;padding:3px 0;font-size:15px;cursor:pointer}
+#regles small{color:var(--mute);white-space:nowrap}
+@media(max-width:600px){#regles{columns:1}}
+summary{cursor:pointer;font-weight:700;padding:2px 0}
+button.lien{background:none;border:0;padding:0;color:var(--brick);text-decoration:underline;font-weight:500}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}
+#drop{display:grid;place-items:center;text-align:center;gap:8px;min-height:130px;border:2px dashed var(--line);border-radius:10px;padding:16px;cursor:pointer}
+#drop.over{border-color:var(--brick);background:color-mix(in srgb,var(--brick) 8%,transparent)}
+#drop strong{font-size:18px}
+#file{position:absolute;opacity:0;width:1px;height:1px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+#status{margin:12px 0 0;color:var(--mute);font-size:14px;min-height:1.5em}
+.score{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+#pct{font-size:64px;font-weight:800;line-height:1}
+#verdict{font-weight:700}
+.bar{height:12px;background:var(--line);border-radius:6px;overflow:hidden;margin:12px 0 4px}
+.bar i{display:block;height:100%;background:var(--brick);width:0;transition:width .4s}
+dl{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:4px 12px;margin:16px 0 0;font-size:14px}
+dt{color:var(--mute)}dd{margin:0;font-weight:500;overflow-wrap:anywhere}
+#todo{margin:0;padding-inline-start:22px;display:grid;gap:8px}
+#todo[hidden]{display:none}
+#messageBloc{margin-top:16px}
+.etapes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+.etapes div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
+.etapes span{display:block;font-size:14px;color:var(--mute);margin-top:4px}
+@media(max-width:600px){.etapes{grid-template-columns:1fr}}
+#todo{list-style:none;padding:0}
+#todo label{display:flex;gap:10px;align-items:baseline;cursor:pointer}
+.grand{font-size:32px;font-weight:800;margin:4px 0 14px}
+.accroche{font-size:20px;font-weight:800}
+.emission{border-left:4px solid var(--brick);background:var(--panel);padding:8px 12px}
+.pourquoi{display:grid;grid-template-columns:1fr 1fr;gap:6px 20px;list-style:none;padding:0;text-align:left}
+@media(max-width:600px){.pourquoi{grid-template-columns:1fr}}
+.bandeau{font-size:18px;font-weight:700;border:2px solid currentColor;border-radius:10px;padding:12px 14px;margin:12px 0 14px}
+header .accroche,header .emission{color:var(--ink)}
+.ligne{font-size:17px}
+.ligne span{font-weight:800;padding:2px 10px;border-radius:6px;border:1px solid currentColor}
+.question{margin-bottom:12px}
+.question summary{font-size:19px}
+.question[open] summary{margin-bottom:12px}
+.neuf{font-weight:800;color:var(--ok);white-space:nowrap}
+.compte{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.compte div{border:1px solid var(--line);border-radius:10px;padding:10px}
+.compte strong{display:block;font-size:36px;line-height:1.2}
+#todo li.titre{font-size:18px;font-weight:800;margin-top:10px}
+#todo .conseil{display:block;color:var(--mute)}
+#todo input,#actions input{flex:none;width:18px;height:18px}
+table.info{width:100%;border-collapse:collapse;font-size:14px}
+table.info th,table.info td{border:1px solid var(--line);padding:8px;text-align:left;vertical-align:top}
+#onglet-reforme li{margin-bottom:8px}
+#actions label{display:flex;gap:8px;align-items:baseline;padding:4px 0;cursor:pointer}
+textarea{width:100%;font:inherit;font-size:14px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px;resize:vertical}
+</style>
+<dialog id="reglages">
+<h2>Paramètres : les règles de votre entreprise</h2>
+<p class="geste">Cochez les données que votre entreprise exige en plus de la loi, par exemple un numéro de commande. À faire une seule fois : votre choix est gardé dans ce navigateur.</p>
+<div id="regles"></div>
+<p class="note">Ces règles ne changent pas le score légal.</p>
+<div class="row"><button id="fermerReglages" type="button">Terminé</button></div>
+</dialog>
+
+<nav role="tablist">
+<button type="button" role="tab" data-onglet="reforme" aria-selected="true">1 · Comprendre la réforme</button>
+<button type="button" role="tab" data-onglet="pret" aria-selected="false">2 · Suis-je prêt ? Les étapes à respecter</button>
+<button type="button" role="tab" data-onglet="verif" aria-selected="false">3 · Vérifier les données manquantes de ma facture</button>
+<button type="button" role="tab" data-onglet="ref" aria-selected="false">4 · Vérifier mon référentiel client</button>
+</nav>
+
+<main>
+<div id="onglet-reforme">
+<p id="rebours" class="grand"></p>
+<p>Cliquez sur une question pour afficher la réponse.</p>
+<details class="panel question">
+<summary>📅 Quand vais-je être soumis à la réforme ?</summary>
+<table class="info">
+<tr><th>Date</th><th>Grandes entreprises et ETI (entreprises de taille intermédiaire)</th><th>PME, TPE et micro-entreprises</th></tr>
+<tr><td><strong>1er septembre 2026</strong> (passé)</td><td>Recevoir et émettre</td><td>Recevoir</td></tr>
+<tr><td><strong>1er septembre 2027</strong></td><td>Recevoir et émettre</td><td>Recevoir <strong>et émettre</strong></td></tr>
+</table>
+<p class="note">Sont concernées les entreprises établies en France et assujetties à la TVA, y compris en franchise de TVA.</p>
+</details>
+<details class="panel question">
+<summary>🧾 Quels sont les champs obligatoires sur mes factures ?</summary>
+<p class="note">🆕 : nouveau avec la réforme, à ajouter au plus tard le 1er septembre 2027. « Fichier électronique » : donnée demandée par le format de la facture électronique.</p>
+<h3>La facture elle-même</h3>
+<ul>
+<li><strong>Date d'émission</strong> : Le jour où la facture est établie.</li>
+<li><strong>Numéro de facture unique</strong> : Il suit une série continue, sans trou ni doublon.</li>
+<li><strong>Type de document</strong> : Facture, avoir ou facture d'acompte.</li>
+<li><strong>Facture d'origine</strong> : Sur un avoir, ou si un acompte est déduit : son numéro et sa date.</li>
+</ul>
+<h3>Vous et votre client</h3>
+<ul>
+<li><strong>Votre identité</strong> : Nom, adresse, SIREN ou SIRET, et forme juridique avec capital pour une société (ou « EI »).</li>
+<li><strong>Votre client</strong> : Nom et adresse (un particulier peut s'opposer à l'indication de son adresse).</li>
+<li><strong>SIREN du client</strong> <span class="neuf">🆕 Nouveau</span> : Les 9 chiffres qui identifient votre client professionnel.</li>
+<li><strong>Numéros de TVA</strong> : Le vôtre, et celui du client professionnel s'il doit la TVA. Pas exigés jusqu'à 150 € hors taxes.</li>
+<li><strong>Adresse de facturation</strong> : Si elle est différente de celle du siège.</li>
+<li><strong>Adresse de livraison</strong> <span class="neuf">🆕 Nouveau</span> : Si les biens sont livrés ailleurs qu'à l'adresse du client.</li>
+<li><strong>Numéro de bon de commande</strong> : Si votre client en a établi un.</li>
+<li><strong>Pays du vendeur et du client</strong> <span class="note">(fichier électronique)</span> : Indispensable pour acheminer la facture.</li>
+</ul>
+<h3>Ce que vous vendez</h3>
+<ul>
+<li><strong>Désignation</strong> : Chaque bien ou service, décrit précisément.</li>
+<li><strong>Quantité et prix unitaire hors taxes</strong> : Pour chaque ligne.</li>
+<li><strong>Unité de mesure</strong> <span class="note">(fichier électronique)</span> : Heure, jour, pièce, kg…</li>
+<li><strong>Nature de l'opération</strong> <span class="neuf">🆕 Nouveau</span> : Livraison de biens, prestation de services, ou les deux.</li>
+<li><strong>Date de la vente ou de la prestation</strong> : Le jour de la livraison ou de la fin du travail.</li>
+</ul>
+<h3>Les prix et la TVA</h3>
+<ul>
+<li><strong>Taux de TVA</strong> : Sur chaque ligne, puis le montant de TVA pour chaque taux.</li>
+<li><strong>Exonération de TVA</strong> : Le motif, par exemple « TVA non applicable, art. 293 B du CGI » en franchise.</li>
+<li><strong>TVA sur les débits</strong> <span class="neuf">🆕 Nouveau</span> : La mention de l'option, si vous l'avez choisie.</li>
+<li><strong>Remises et frais</strong> : Leur montant et leur motif.</li>
+<li><strong>Totaux</strong> : Le total hors taxes et le total toutes taxes comprises.</li>
+<li><strong>Devise</strong> <span class="note">(fichier électronique)</span> : Par exemple € ou EUR.</li>
+</ul>
+<h3>Le paiement</h3>
+<ul>
+<li><strong>Date d'échéance</strong> : Le jour limite pour payer.</li>
+<li><strong>Escompte</strong> : La réduction pour paiement anticipé, ou la mention qu'il n'y en a pas.</li>
+<li><strong>Pénalités de retard</strong> : Leur taux.</li>
+<li><strong>Indemnité de 40 €</strong> : Pour frais de recouvrement, quand le client est un professionnel.</li>
+</ul>
+</details>
+<details class="panel question">
+<summary>🔄 Qu'est-ce qui change pour moi ?</summary>
+<ul>
+<li><strong>Un PDF envoyé par e-mail ne suffira plus.</strong> Une facture électronique contient des données que les logiciels lisent seuls (formats Factur-X, UBL ou CII).</li>
+<li><strong>Une plateforme agréée devient obligatoire.</strong> C'est un prestataire immatriculé par l'administration, qui envoie et reçoit vos factures.</li>
+<li><strong>4 nouvelles mentions :</strong> le SIREN du client, l'adresse de livraison si elle est différente, la nature des opérations (biens, services ou les deux) et, le cas échéant, l'option pour le paiement de la TVA d'après les débits.</li>
+<li><strong>Des ventes à déclarer (« e-reporting ») :</strong> pour les clients particuliers ou étrangers, les données sont transmises à l'administration.</li>
+</ul>
+</details>
+<details class="panel question">
+<summary>⚠️ Qu'est-ce que je risque ?</summary>
+<table class="info">
+<tr><th>Manquement</th><th>Amende</th></tr>
+<tr><td>Facture non émise au format électronique</td><td>50 € par facture (15 000 € maximum par an)</td></tr>
+<tr><td>Données de ventes ou de paiement non transmises</td><td>500 € par transmission (15 000 € maximum par an)</td></tr>
+<tr><td>Pas de plateforme agréée pour recevoir</td><td>Mise en demeure de 3 mois, puis 500 €, puis 1 000 € tous les 3 mois</td></tr>
+<tr><td>Mention manquante ou fausse sur une facture</td><td>15 € par erreur (25 % du montant de la facture maximum)</td></tr>
+<tr><td>Règles de facturation entre professionnels non respectées</td><td>Jusqu'à 75 000 € (entreprise individuelle) ou 375 000 € (société), le double en cas de récidive</td></tr>
+</table>
+<p class="note">Amendes de la réforme : pas de sanction pour une première infraction (sur l'année en cours et les 3 précédentes) réparée spontanément ou dans les 30 jours suivant la demande de l'administration.</p>
+</details>
+<p class="note">Sources officielles, consultées le 27/12/2026 : <a href="https://www.economie.gouv.fr/tout-savoir-sur-la-facturation-electronique-pour-les-entreprises" target="_blank" rel="noopener">calendrier</a> · <a href="https://entreprendre.service-public.gouv.fr/actualites/A18802" target="_blank" rel="noopener">amendes de la réforme</a> · <a href="https://entreprendre.service-public.gouv.fr/vosdroits/F23208" target="_blank" rel="noopener">règles de facturation</a> · <a href="https://entreprendre.service-public.gouv.fr/vosdroits/F31808" target="_blank" rel="noopener">mentions obligatoires</a></p>
+</div>
+<div id="onglet-pret" hidden>
+<section class="panel">
+<h2>Suis-je prêt ? Les étapes à respecter</h2>
+<p class="geste">Suivez les étapes dans l'ordre et cochez ce qui est déjà fait.</p>
+<div id="actions">
+<label><input type="checkbox"> <span><strong>1 ·</strong> Choisir une plateforme agréée pour recevoir les factures (obligatoire depuis septembre 2026)</span></label>
+<label><input type="checkbox"> <span><strong>2 ·</strong> Vérifier que mon logiciel de facturation sait produire une facture électronique</span></label>
+<label><input type="checkbox"> <span><strong>3 ·</strong> Ajouter les 4 nouvelles mentions à mon modèle de facture</span></label>
+<label><input type="checkbox"> <span><strong>4 ·</strong> Compléter mon fichier clients : SIREN, n° de TVA, adresses (onglet 4)</span></label>
+<label><input type="checkbox"> <span><strong>5 ·</strong> Tester une facture récente dans l'onglet 3</span></label>
+<label><input type="checkbox"> <span><strong>6 ·</strong> Informer la personne qui fait ou saisit les factures</span></label>
+</div>
+<div class="bar"><i id="pretBarre"></i></div>
+<p id="pret" role="status">0 étape(s) sur 6</p>
+<p class="note">Ces cases ne sont pas enregistrées.</p>
+</section>
+</div>
+<div id="onglet-ref" hidden>
+<section class="panel">
+<h2><span class="etape">Étape 1 ·</span> Déposez votre fichier clients</h2>
+<p class="geste">Un fichier CSV (dans Excel : « Enregistrer sous », format CSV), avec les colonnes <strong>nom, siren, tva, adresse, code postal, ville, pays</strong>.</p>
+<p class="note">Pour un client particulier, ajoutez une colonne « type » avec la valeur « particulier ».</p>
+<p><input id="fichierClients" type="file" accept=".csv,text/csv" aria-label="Fichier clients CSV"></p>
+<div class="row"><button id="demoClients" class="alt" type="button">Essayer avec un exemple</button><button id="modeleClients" class="alt" type="button">Télécharger un modèle</button></div>
+<p id="etatClients" role="status"></p>
+</section>
+<div id="resultatClients" hidden>
+<section class="panel">
+<h2><span class="etape">Étape 2 ·</span> Lisez le résultat</h2>
+<p id="colonnesAbsentes" class="bandeau wa" hidden></p>
+<div id="compteClients" class="compte"></div>
+</section>
+<section class="panel">
+<h2><span class="etape">Étape 3 ·</span> Corrigez votre fichier</h2>
+<p id="gesteClients" class="geste"></p>
+<table id="tableClients" class="info"></table>
+<div class="row"><button id="csvClients" type="button">Télécharger les lignes à corriger (Excel)</button></div>
+<p class="note">L'outil ne modifie pas votre fichier et ne vérifie pas que l'entreprise existe. Votre fichier reste sur votre ordinateur.</p>
+</section>
+</div>
+</div>
+<div id="onglet-verif" hidden>
+<div class="etapes">
+<div><strong>1 · Vous déposez</strong><span>Votre facture en PDF. Pas de compte, rien à installer.</span></div>
+<div><strong>2 · L'outil contrôle</strong><span>Il lit la facture et relève les erreurs, mention par mention.</span></div>
+<div><strong>3 · Vous choisissez</strong><span>Cochez les points à corriger : le message est rédigé pour vous.</span></div>
+</div>
+<section class="panel">
+<h2><span class="etape">Étape 1 ·</span> Déposez votre facture</h2>
+<p id="actives" class="note" hidden></p>
+<p class="geste">Glissez votre fichier PDF dans le cadre, ou cliquez dessus pour le choisir.</p>
+<label id="drop" for="file" tabindex="-1">
+<strong>Votre facture PDF ici</strong>
+<input id="file" type="file" accept="application/pdf">
+</label>
+<button id="demo" class="lien" type="button">Pas de facture ? Essayer avec un exemple</button>
+<p id="status" role="status">Chargement du lecteur PDF…</p>
+</section>
+
+<style>
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:13px;color:var(--mute);font-weight:500;padding:6px 8px;border-bottom:2px solid var(--ink)}
+td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top;font-size:15px}
+tr.grp td{font-weight:800;padding-top:18px;border-bottom:2px solid var(--line);color:var(--brick)}
+.st{font-weight:700;white-space:nowrap}
+.ok{color:var(--ok)}.ko{color:var(--brick)}.wa{color:var(--warn)}
+.ex{color:var(--mute);font-size:13px;overflow-wrap:anywhere}
+.code{font-size:12px;color:var(--mute);white-space:nowrap}
+.pf{font-weight:700}
+.note{margin:10px 0 0;font-size:13px;color:var(--mute)}
+</style>
+<div id="resultat" hidden>
+<section class="panel">
+<h2><span class="etape">Étape 2 ·</span> Lisez le résultat</h2>
+<p id="bandeau" class="bandeau"></p>
+<div class="score"><span id="pct">–</span><div>
+<p class="ligne">Mentions : <span id="verdict"></span></p>
+<p class="ligne">Dépôt sur une plateforme : <span id="pf" class="pf"></span></p>
+<p id="ligneRegles" class="ligne" hidden>Règles de votre entreprise : <span id="verdictRegles" class="pf"></span></p>
+</div></div>
+<div class="bar"><i id="fill"></i></div>
+<p class="note">Une mention présente vaut 1 point, une mention douteuse ½ point. La plateforme est l'intermédiaire agréé par lequel passe la facture électronique : elle refuse la facture s'il manque une donnée essentielle (★).</p>
+<div id="iaBloc" hidden>
+<p class="geste">Pour un second avis, lancez l'analyse par l'IA. Le texte de la facture lui est alors envoyé.</p>
+<button id="ia" class="alt" type="button">Analyse IA</button>
+</div>
+</section>
+
+<section class="panel">
+<h2><span class="etape">Étape 3 ·</span> Choisissez les points à corriger</h2>
+<p id="geste3" class="geste"></p>
+<ol id="todo"></ol>
+<p id="legende" class="note">★ essentielle pour le dépôt sur une plateforme. Les règles de votre entreprise sont sans effet sur le score.</p>
+<div id="messageBloc">
+<p class="geste">Copiez ce message et envoyez-le à la personne qui fait vos factures (ou gardez-le comme liste pour vous).</p>
+<textarea id="message" rows="8" readonly aria-label="Message de correction"></textarea>
+<div class="row"><button id="copierMessage" class="alt" type="button">Copier le message</button></div>
+</div>
+</section>
+
+<details class="panel">
+<summary>Voir les données lues sur la facture</summary>
+<p class="geste">Comparez ces valeurs avec votre facture, pour vérifier que l'outil l'a bien lue.</p>
+<dl id="fields"></dl>
+</details>
+
+<details class="panel">
+<summary>Voir le détail des <span id="nb"></span> mentions contrôlées</summary>
+<p class="note">Code : référence de la donnée dans la norme européenne EN 16931. « À vérifier » : mention obligatoire seulement dans certains cas, sans effet sur le score.</p>
+<table class="stack">
+<thead><tr><th>Mention</th><th>Statut</th><th>Trouvé ou à corriger</th><th>Code</th></tr></thead>
+<tbody id="rows"></tbody>
+</table>
+</details>
+
+<details class="panel">
+<summary>Télécharger le résultat</summary>
+<p class="geste">Choisissez le CSV pour l'ouvrir dans Excel, ou le JSON pour le transmettre à un autre logiciel.</p>
+<div class="row">
+<button id="dlCsv" class="alt" type="button">CSV (Excel)</button>
+<button id="dlJson" class="alt" type="button">JSON</button>
+<button id="copy" class="alt" type="button">Copier le JSON</button>
+</div>
+</details>
+</div>
+</div>
+</main>
+
+<style>
+footer{max-width:860px;margin:auto;padding:8px 16px 40px;font-size:14px;color:var(--mute)}
+footer p{max-width:75ch}
+</style>
+<footer>
+<p>Démo pédagogique, qui ne remplace pas l'avis d'un expert-comptable. Votre fichier est lu dans votre navigateur et n'est pas conservé.</p>
+<details>
+<summary>Sources réglementaires</summary>
+<p><a href="https://entreprendre.service-public.gouv.fr/vosdroits/F31808">Service-Public, mentions obligatoires sur une facture</a> · <a href="https://www.impots.gouv.fr/facturation-electronique-donnees-de-facture">impots.gouv.fr, données de facture</a> · <a href="https://fnfe-mpe.org">FNFE-MPE, fiche « Les données requises » (février 2024)</a> · Code général des impôts, annexe II, art. 242 nonies A · Code de commerce, art. L441-9</p>
+</details>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+<script>
+{
+/*core*/
+const D = '(?:\\d{1,2}[\\/.\\-]\\d{1,2}[\\/.\\-]\\d{2,4}|\\d{1,2}(?:er)?\\s+(?:janvier|février|fevrier|mars|avril|mai|juin|juillet|août|aout|septembre|octobre|novembre|décembre|decembre)\\s+\\d{4})';
+const R = (s, f = 'i') => new RegExp(s, f);
+
+// Chaque mention : id, groupe, libellé, type (req = obligatoire, cas = le cas échéant), test sur le texte
+const MENTIONS = [
+  {id:'date', g:'Classiques', l:"Date d'émission", t:'req', re:R(D), fix:"Ajouter la date d'émission de la facture."},
+  {id:'num', g:'Classiques', l:'Numéro de facture unique', t:'req', re:R('(?:factur\\w*\\s*(?:n°|no\\.?|num[ée]ro|#)|(?:avoir|acompte|note\\s+de\\s+cr[ée]dit)\\s*(?:n°|num[ée]ro|#))\\s*:?\\s*([A-Z0-9][\\w\\-\\/]{1,})'), fix:'Ajouter un numéro unique suivant une séquence chronologique continue.'},
+  {id:'type', g:'Classiques', l:'Type de document (facture, avoir, acompte)', t:'req', re:R('\\b(facture|avoir|note\\s+de\\s+cr[ée]dit|acompte)\\b'), fix:"Indiquer clairement le type de document : facture, avoir ou facture d'acompte."},
+  {id:'ref', g:'Classiques', l:"Référence de la facture d'origine (avoir, acompte déduit)", t:'cas', fn:x => !!x.ref, fix:"Obligatoire seulement sur un avoir, ou si un acompte déjà facturé est déduit."},
+  {id:'vend', g:'Classiques', l:'Identité et adresse du vendeur', t:'req', re:R('\\b\\d{5}\\s+[A-ZÀ-Ü][\\wÀ-ü\\- ]+'), fix:'Indiquer la dénomination et l\'adresse du vendeur.'},
+  {id:'siren', g:'Classiques', l:'SIREN ou SIRET du vendeur', t:'req', fn:x => x.sirens.length >= 1, fix:'Indiquer le numéro SIREN (9 chiffres) du vendeur.'},
+  {id:'forme', g:'Classiques', l:'Forme juridique et capital (sociétés)', t:'req', re:R('\\b(SASU|SAS|SARL|EURL|SA|SCI|SNC|SCOP)\\b.*capital|capital.*\\b(SASU|SAS|SARL|EURL|SA|SCI|SNC|SCOP)\\b|entrepreneur individuel|\\bEI\\b|micro-?entrepreneur|auto-?entrepreneur'), fix:'Ajouter la forme juridique et le capital social (ou la mention EI).'},
+  {id:'tvav', g:'Classiques', l:'N° de TVA intracommunautaire du vendeur', t:'req', re:R('\\bFR\\s?[0-9A-Z]{2}\\s?\\d{3}\\s?\\d{3}\\s?\\d{3}\\b|293\\s?B'), fix:'Ajouter le numéro de TVA intracommunautaire (ou la mention art. 293 B du CGI).'},
+  {id:'cli', g:'Classiques', l:'Identité et adresse du client', t:'req', re:R('(factur[ée]e?\\s+à|client\\s*:|destinataire|acheteur|adress[ée]e?\\s+à)'), fix:'Indiquer le nom et l\'adresse du client.'},
+  {id:'desi', g:'Classiques', l:'Désignation des produits ou services', t:'req', re:R('d[ée]signation|description|libell[ée]|prestation|article'), fix:'Décrire précisément chaque bien ou service.'},
+  {id:'qpu', g:'Classiques', l:'Quantités et prix unitaires HT', t:'req', re:R('(qt[ée]|quantit[ée]).*(prix unitaire|p\\.?\\s?u\\.?|unitaire)|(prix unitaire|unitaire).*(qt[ée]|quantit[ée])', 'is'), fix:'Indiquer la quantité et le prix unitaire HT de chaque ligne.'},
+  {id:'ltva', g:'Classiques', l:'Taux de TVA sur chaque ligne', t:'req', fn:x => x.lignes.length > 0 && x.lignes.every(l => l.taux !== null), fix:'Indiquer le taux de TVA de chaque ligne du tableau.'},
+  {id:'rem', g:'Classiques', l:'Remises et frais (montant et motif)', t:'cas', fn:x => x.ajustements.length > 0, fix:"Obligatoire seulement si une remise ou des frais s'appliquent à toute la facture."},
+  {id:'tva', g:'Classiques', l:'Taux et montant de TVA', t:'req', re:R('tva[^\\n]{0,30}\\d{1,2}(?:[.,]\\d{1,2})?\\s?%|\\d{1,2}(?:[.,]\\d{1,2})?\\s?%[^\\n]{0,20}tva|293\\s?B'), fix:'Indiquer le taux et le montant de TVA par taux.'},
+  {id:'exo', g:'Classiques', l:"Motif d'exonération de TVA (si TVA à 0 %)", t:'cas', re:R('293\\s?B|autoliquidation|exon[ée]r|tva non applicable|art(?:icle)?\\.?\\s*(?:261|262|283)'), fix:"Obligatoire seulement si une ligne n'est pas soumise à la TVA (taux 0 %)."},
+  {id:'tot', g:'Classiques', l:'Totaux HT et TTC', t:'req', re:R('(total|montant)\\s*h\\.?t\\.?.*(t\\.?t\\.?c|net à payer|total à payer)', 'is'), fix:'Indiquer le total HT et le total TTC.'},
+  {id:'dprest', g:'Classiques', l:'Date de la vente ou de la prestation', t:'req', re:R('(date\\s+de\\s+(la\\s+)?(livraison|prestation|vente|r[ée]alisation|l\'op[ée]ration)|livr[ée]e?\\s+le|r[ée]alis[ée]e?\\s+le|p[ée]riode)'), fix:'Indiquer la date de livraison ou de réalisation de la prestation.'},
+  {id:'ech', g:'Classiques', l:"Date d'échéance du paiement", t:'req', re:R('[ée]ch[ée]ance|payable|date limite de (paiement|r[èe]glement)|à r[ée]gler (avant|le)'), fix:"Indiquer la date d'échéance du paiement."},
+  {id:'pen', g:'Classiques', l:'Pénalités de retard', t:'req', re:R('p[ée]nalit[ée]s?\\s+de\\s+retard|int[ée]r[êe]ts?\\s+de\\s+retard'), fix:'Indiquer le taux des pénalités de retard.'},
+  {id:'ind', g:'Classiques', l:'Indemnité forfaitaire de 40 € (clients pros)', t:'req', re:R('indemnit[ée]\\s+forfaitaire|40\\s?(€|euros)\\s.*recouvrement'), fix:"Ajouter : « Indemnité forfaitaire pour frais de recouvrement : 40 € »."},
+  {id:'esc', g:'Classiques', l:"Conditions d'escompte", t:'req', re:R('escompte'), fix:"Préciser les conditions d'escompte, ou « pas d'escompte pour paiement anticipé »."},
+  {id:'sirenc', g:'Nouvelles mentions de la réforme', l:'SIREN du client', t:'req', fn:x => x.sirens.length >= 2, fix:'Ajouter le SIREN du client (nouvelle mention obligatoire).'},
+  {id:'nat', g:'Nouvelles mentions de la réforme', l:"Nature de l'opération (biens, services ou mixte)", t:'req', re:R('livraisons?\\s+de\\s+biens|prestations?\\s+de\\s+services?|op[ée]ration\\s+mixte|biens\\s+et\\s+services|nature\\s+de\\s+l\'op[ée]ration|cat[ée]gorie\\s+de\\s+l\'op[ée]ration'), fix:"Préciser : livraison de biens, prestation de services, ou les deux."},
+  {id:'liv', g:'Nouvelles mentions de la réforme', l:'Adresse de livraison si différente', t:'cas', re:R('adresse\\s+de\\s+livraison|livr[ée]e?\\s+à|lieu\\s+de\\s+livraison'), fix:"Obligatoire seulement si les biens sont livrés ailleurs qu'à l'adresse du client."},
+  {id:'deb', g:'Nouvelles mentions de la réforme', l:'Option pour la TVA sur les débits', t:'cas', re:R("option\\s+pour\\s+le\\s+paiement\\s+de\\s+la\\s+taxe\\s+d'apr[èe]s\\s+les\\s+d[ée]bits|tva\\s+sur\\s+les\\s+d[ée]bits"), fix:'Obligatoire seulement si le vendeur a opté pour la TVA sur les débits.'},
+  {id:'tvac', g:'Données exigées pour la facture électronique', l:'N° de TVA intracommunautaire du client', t:'req', fn:x => !!x.tvaClient, fix:'Ajouter le numéro de TVA intracommunautaire du client.'},
+  {id:'pays', g:'Données exigées pour la facture électronique', l:'Pays du vendeur et du client', t:'req', fn:x => x.pays.length >= 1, fix:'Indiquer le pays du vendeur et celui du client (par exemple « France »).'},
+  {id:'devise', g:'Données exigées pour la facture électronique', l:'Devise de la facture', t:'req', re:R('€|\\beuros?\\b|\\bEUR\\b'), fix:'Indiquer la devise de la facture (par exemple « EUR » ou le symbole €).'},
+  {id:'unite', g:'Données exigées pour la facture électronique', l:'Unité de mesure sur chaque ligne', t:'cas', fn:x => x.lignes.length > 0 && x.lignes.every(l => l.unite), fix:'Exigée dans le fichier électronique, conseillée sur la facture : heure, jour, pièce, kg…'}
+];
+
+// Code de chaque donnée dans la norme européenne EN 16931 (fiche FNFE-MPE « Les données requises »)
+const CODES = {date:'BT-2', num:'BT-1', type:'BT-3', vend:'BT-27, BT-35', siren:'BT-30', forme:'BT-33', tvav:'BT-31', cli:'BT-44, BT-50', desi:'BT-153', qpu:'BT-129, BT-146', tva:'BT-117, BT-119', exo:'BT-120', tot:'BT-109, BT-112', dprest:'BT-72', ech:'BT-9', pen:'BT-22', ind:'BT-22', esc:'BT-22', sirenc:'BT-47', nat:'BT-23', liv:'BT-75', deb:'BT-8', tvac:'BT-48', pays:'BT-40, BT-55', devise:'BT-5', ref:'BT-25, BT-26', ltva:'BT-152', rem:'BG-20, BG-21', unite:'BT-130'};
+
+// Données essentielles (★) : pendant la période de transition, une facture déposée en PDF est convertie
+// en données structurées ; la plateforme en extrait ces données et refuse la facture s'il en manque une
+const PLATEFORME = ['num', 'date', 'siren', 'tvav', 'sirenc', 'tvac', 'tva', 'tot', 'exo', 'deb'];
+
+// Données facultatives pour la loi, mais qu'une entreprise peut exiger (motif de refus par le client).
+// « VALEUR » : ce qui doit suivre le libellé, sur la même ligne (une référence avec un chiffre, ou un texte)
+const VALEUR = {
+  ref: String.raw`[ ]*(?:n°|no\.|num[ée]ro|r[ée]f(?:[ée]rence|\.)?|#)?[ ]*:?[ ]*(?=[A-Z0-9_\-/.]*\d)([A-Z0-9][A-Z0-9_\-/.]{2,})(?![\d ]*,\d)`,
+  texte: String.raw`[ ]*(?:n°[ ]*:?|:)[ ]*([A-Z0-9À-Ü][^\n|]*)`,
+  motif: String.raw``,
+};
+const METIER = [
+  {id:'cmd', g:"Commande et contrat", code:'BT-13', l:"N° de bon de commande", re:R(String.raw`(?:bon[ ]+de[ ]+commande|(?<!ligne de )(?<!notre )\bcommande|\bBC\b|\bPO\b)(?:[ ]+(?:client|acheteur))?` + VALEUR.ref)},
+  {id:'ctr', g:"Commande et contrat", code:'BT-12', l:"N° de contrat", re:R(String.raw`\bcontrat(?:[ ]+cadre)?` + VALEUR.ref)},
+  {id:'prj', g:"Commande et contrat", code:'BT-11', l:"Référence du projet ou du chantier", re:R(String.raw`\b(?:projet|chantier|affaire)` + VALEUR.texte)},
+  {id:'lot', g:"Commande et contrat", code:'BT-17', l:"N° de marché, d'appel d'offres ou de lot", re:R(String.raw`(?:appel[ ]+d'offres|\bmarch[ée](?:[ ]+public)?|\blot)` + VALEUR.texte)},
+  {id:'cmdv', g:"Commande et contrat", code:'BT-14', l:"N° de commande du vendeur", re:R(String.raw`(?:commande[ ]+(?:interne|vendeur)|notre[ ]+commande|(?:ordre|n°)[ ]+de[ ]+vente)` + VALEUR.ref)},
+  {id:'svc', g:"Service et comptabilité", code:'BT-10', l:"Référence acheteur ou code service", re:R(String.raw`(?:code[ ]+service|service[ ]+(?:acheteur|destinataire)|r[ée]f(?:[ée]rence|\.)?[ ]+(?:acheteur|client)|votre[ ]+r[ée]f(?:[ée]rence|\.)?|v/r[ée]f\.?)` + VALEUR.texte)},
+  {id:'cpt', g:"Service et comptabilité", code:'BT-19', l:"Code comptable ou centre de coût", re:R(String.raw`(?:(?:code|compte)[ ]+comptable|centre[ ]+de[ ]+co[ûu]ts?|imputation(?:[ ]+comptable)?|code[ ]+analytique)` + VALEUR.texte)},
+  {id:'obj', g:"Service et comptabilité", code:'BT-18', l:"Objet facturé (compteur, abonnement…)", re:R(String.raw`(?:compteur|abonnement|point[ ]+de[ ]+livraison|\bPDL|\bPCE|objet[ ]+factur[ée])` + VALEUR.texte)},
+  {id:'bl', g:"Livraison", code:'BT-16', l:"N° de bon de livraison", re:R(String.raw`(?:bon[ ]+de[ ]+livraison|\bBL\b|avis[ ]+d'exp[ée]dition)` + VALEUR.ref)},
+  {id:'br', g:"Livraison", code:'BT-15', l:"N° de bon de réception", re:R(String.raw`(?:(?:bon|avis|PV)[ ]+de[ ]+r[ée]ception|\bBR\b)` + VALEUR.ref)},
+  {id:'cliv', g:"Livraison", code:'BT-70', l:"Contact de livraison", re:R(String.raw`(?:contact[ ]+(?:de[ ]+)?(?:la[ ]+)?livraison|destinataire[ ]+de[ ]+la[ ]+livraison|r[ée]ceptionnaire)` + VALEUR.texte)},
+  {id:'per', g:"Livraison", code:'BT-73, BT-74', l:"Période de facturation (début et fin)", re:R(String.raw`\bdu[ ]+${D}[ ]+au[ ]+${D}`)},
+  {id:'moy', g:"Paiement", code:'BT-81', l:"Moyen de paiement", re:R(String.raw`\b(?:virement|pr[ée]l[èe]vement|ch[èe]que|carte[ ]+(?:bancaire|bleue)|CB|LCR|lettre[ ]+de[ ]+change|esp[èe]ces)\b`)},
+  {id:'iban', g:"Paiement", code:'BT-84', l:"IBAN du compte à payer", re:R(String.raw`IBAN[ ]*:?[ ]*([A-Z]{2}\d{2}(?:[ ]?[A-Z0-9]{4}){2,7}(?:[ ]?[A-Z0-9]{1,3})?)\b`)},
+  {id:'refp', g:"Paiement", code:'BT-83', l:"Référence à rappeler au paiement", re:R(String.raw`(?:r[ée]f(?:[ée]rence|\.)?[ ]+(?:de[ ]+(?:paiement|virement|r[èe]glement))|à[ ]+rappeler[^\n:]{0,30})` + VALEUR.texte)},
+  {id:'benef', g:"Paiement", code:'BT-59', l:"Bénéficiaire du paiement (affacturage)", re:R(String.raw`(?:b[ée]n[ée]ficiaire[^\n:]{0,20}:[ ]*([^\s][^\n|]*)|affactur[^\n]*|subrog[^\n]*)`)},
+  {id:'ctv', g:"Contacts et adressage", code:'BT-41 à BT-43', l:"Contact du vendeur", re:R(String.raw`(?:(?:contact|interlocuteur)(?:[ ]+(?:commercial|vendeur))?[ ]*:[ ]*([^\s][^\n|]*)|t[ée]l(?:[ée]phone|\.)?[ ]*:?[ ]*(\+?\d[\d .]{8,}))`)},
+  {id:'mailv', g:"Contacts et adressage", code:'BT-34', l:"Adresse électronique du vendeur", fn:x => x.mails[0] || ''},
+  {id:'mailc', g:"Contacts et adressage", code:'BT-49', l:"Adresse électronique de l'acheteur", fn:x => x.mails[1] || ''},
+  {id:'rout', g:"Contacts et adressage", code:'BT-46', l:"SIRET ou code de routage de l'acheteur", fn:x => x.routage},
+  {id:'art', g:"Lignes de la facture", code:'BT-155, BT-156', l:"Référence des articles", re:R(String.raw`(?:r[ée]f(?:[ée]rence|\.)?[ ]+(?:de[ ]+l')?(?:article|produit)|code[ ]+article|\bSKU\b)[^\n|]*`)},
+  {id:'lcmd', g:"Lignes de la facture", code:'BT-132', l:"N° de ligne de commande", re:R(String.raw`(?:(?:ligne|poste)[ ]+de[ ]+commande|ligne[ ]+(?:BC|cde)|\bBC[ ]+ligne)[^\n|]*`)},
+  {id:'lunit', g:"Lignes de la facture", code:'BT-130', l:"Unité de mesure sur chaque ligne", fn:x => x.unites},
+];
+
+// Clé de contrôle d'un SIREN : algorithme de Luhn (La Poste, 356000000, est une exception connue)
+function luhn(n) {
+  let s = 0;
+  for (let i = 0; i < n.length; i++) {
+    let d = +n[n.length - 1 - i];
+    if (i % 2) { d *= 2; if (d > 9) d -= 9; }
+    s += d;
+  }
+  return s % 10 === 0;
+}
+const sirenValide = s => luhn(s) || s === '356000000';
+
+// Tous les numéros à 9 chiffres (SIREN, début de SIRET, cœur d'un n° de TVA), répartis en valides et invalides
+function sirensOf(t) {
+  const s = new Set();
+  for (const m of t.matchAll(/\b(\d{3})\s?(\d{3})\s?(\d{3})(?:\s?(\d{5}))?\b/g)) s.add(m[1] + m[2] + m[3]);
+  for (const m of t.matchAll(/\bFR\s?[0-9A-Z]{2}\s?(\d{3})\s?(\d{3})\s?(\d{3})\b/gi)) s.add(m[1] + m[2] + m[3]);
+  const tous = [...s];
+  return {valides: tous.filter(sirenValide), invalides: tous.filter(n => !sirenValide(n))};
+}
+
+// Les n° de TVA français, dans l'ordre (vendeur puis client) : {texte, juste}.
+// La clé se calcule à partir du SIREN : (12 + 3 × (SIREN mod 97)) mod 97
+function tvasOf(t) {
+  const vus = new Map();
+  for (const m of t.matchAll(/\bFR\s?([0-9A-Z]{2})\s?(\d{3})\s?(\d{3})\s?(\d{3})\b/gi)) {
+    const siren = m[2] + m[3] + m[4];
+    const juste = !/^\d\d$/.test(m[1]) || Number(m[1]) === (12 + 3 * (Number(siren) % 97)) % 97;
+    if (!vus.has(siren)) vus.set(siren, {texte: m[0], juste});
+  }
+  return [...vus.values()];
+}
+
+// Un pays seul en fin de ligne (« France » ou « 64100 Bayonne, France »), pas dans un nom de rue
+const paysOf = t => [...t.matchAll(/(?:^|[,\-–]\s*)(France|Espagne|Belgique|Allemagne|Italie|Luxembourg|Suisse|Portugal|Pays-Bas|Monaco)[ .]*$/gim)].map(m => m[1]);
+
+// Montant lu sur une seule ligne (les espaces servent de séparateur de milliers)
+function amount(t, re) {
+  const m = t.match(re);
+  return m ? m[1].replace(/\s+/g, ' ').trim() + ' €' : '';
+}
+
+// « 1 030,00 € » ou « 1.030,00 » → 1030 ; « -50,00 » → -50
+function nombre(s) {
+  if (!s) return NaN;
+  const signe = s.trim().startsWith('-') ? -1 : 1;
+  let v = s.replace(/[^\d.,]/g, '');
+  if (v.includes(',') && v.includes('.')) {
+    // Les deux séparateurs : le dernier est la virgule décimale
+    v = v.lastIndexOf(',') > v.lastIndexOf('.') ? v.replace(/\./g, '').replace(',', '.') : v.replace(/,/g, '');
+  } else if (v.includes(',')) v = v.replace(',', '.');
+  else v = v.replace(/\.(?=\d{3}(?:\D|$))/g, '');
+  return signe * parseFloat(v);
+}
+
+// 1030.5 → « 1 030,50 »
+const fmt = n => n.toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+,)/g, ' ');
+
+const MOIS = {janvier:1, 'février':2, fevrier:2, mars:3, avril:4, mai:5, juin:6, juillet:7, 'août':8, aout:8, septembre:9, octobre:10, novembre:11, 'décembre':12, decembre:12};
+
+// « 12/03/2027 » ou « 1er mars 2027 » → date ; null si la date n'existe pas (31/02/2027).
+// En mode souple, une date impossible est ramenée au dernier jour du mois (31/02 → 28/02).
+function dateOf(s, souple = false) {
+  let m = s.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})/), j, mo, a;
+  if (m) [j, mo, a] = [+m[1], +m[2], +m[3]];
+  else { m = s.match(/^(\d{1,2})(?:er)?\s+(\S+)\s+(\d{4})/); [j, mo, a] = [+m[1], MOIS[m[2].toLowerCase()] || 0, +m[3]]; }
+  if (a < 100) a += 2000;
+  if (mo < 1 || mo > 12) return null;
+  for (; j > 0; j--) {
+    const d = new Date(a, mo - 1, j);
+    if (d.getMonth() === mo - 1 && d.getDate() === j) return d;
+    if (!souple) return null;
+  }
+  return null;
+}
+
+// Une ligne du tableau : quantité, unité (facultative), prix unitaire, remise (facultative, en % ou en €),
+// taux de TVA (facultatif), montant, en fin de ligne
+const MT = '(?:-\\s?)?(?:\\d{1,3}(?:[ .]\\d{3})+,\\d{2}|\\d+[.,]\\d{2})';
+const PCT = '-?\\d{1,3}(?:[.,]\\d{1,2})?\\s?%';
+const UNITE = 'heures?|h|demi-journ[ée]es?|journ[ée]es?|jours?|j|semaines?|mois|unit[ée]s?|u|pi[èe]ces?|pcs?|pce|lots?|forfaits?'
+  + '|kg|g|tonnes?|t|litres?|l|m²|m³|m2|m3|ml|km|m|cartons?|bo[îi]tes?|palettes?|C62|DAY|HUR';
+const LIGNE = R(`(-?\\d+(?:[.,]\\d+)?)\\s*\\|?\\s*(?:(${UNITE})\\.?(?![\\wà-ü²³])\\s*\\|?\\s*)?(${MT})\\s*€?\\s*\\|?\\s*`
+  + `(?:(${PCT}|${MT})\\s*€?\\s*\\|?\\s*)?(?:(${PCT})\\s*\\|?\\s*)?(${MT})\\s*€?\\s*$`, 'iy');
+const PAS_UNE_LIGNE = /^\s*(total|tva|net|montant|sous-total)(?![a-zà-ü])/i;
+const MOT_REMISE = '(?:remise|rabais|ristourne|r[ée]duction)s?(?![a-zà-ü])';
+const proche = (a, b) => Math.abs(a - b) <= 0.05;
+const somme = l => l.reduce((s, n) => s + n, 0);
+
+// Lit une ligne du tableau, ou renvoie null. Un même texte peut se lire de plusieurs façons
+// (« module 1 1 325,00 ») : on garde la lecture dont le calcul tombe juste, s'il y en a une.
+function lireLigne(l, avecRemise) {
+  if (PAS_UNE_LIGNE.test(l)) return null;
+  const lectures = [];
+  for (let pos = 0; pos < l.length; pos++) {
+    if (pos && !' |'.includes(l[pos - 1])) continue;
+    LIGNE.lastIndex = pos;
+    const m = LIGNE.exec(l);
+    if (!m) continue;
+    const q = nombre(m[1]), pu = nombre(m[3]), mt = nombre(m[6]);
+    const pcts = [m[4], m[5]].filter(g => g && g.includes('%')).map(g => Math.abs(nombre(g)));
+    const brut = Math.abs(q * pu);
+    // Les calculs possibles : [montant attendu, taux de TVA]
+    let calculs = [[brut, pcts.length ? pcts[pcts.length - 1] : null]];
+    if (m[4] && !m[4].includes('%')) { // remise en euros, sur la ligne ou par unité
+      const remise = Math.abs(nombre(m[4])), taux = calculs[0][1];
+      calculs = [[brut - remise, taux], [brut - remise * Math.abs(q), taux]];
+    } else if (avecRemise && pcts.length === 2) // remise en %, puis taux de TVA (ou l'inverse)
+      calculs = [[brut * (1 - pcts[0] / 100), pcts[1]], [brut * (1 - pcts[1] / 100), pcts[0]], ...calculs];
+    else if (avecRemise && pcts.length) // un seul % : le taux de TVA, sinon la remise
+      calculs.push([brut * (1 - pcts[0] / 100), null]);
+    const juste = calculs.find(c => proche(c[0], Math.abs(mt)));
+    const [attendu, taux] = juste || calculs[0];
+    lectures.push({lib: l.slice(0, pos).replace(/^[\s|]+|[\s|]+$/g, ''), q, unite: m[2] || '', pu, taux, mt, brut, attendu, juste: !!juste});
+  }
+  return lectures.find(x => x.juste) || lectures[0] || null;
+}
+
+// Les lignes du tableau de la facture
+function lignesOf(t) {
+  const avecRemise = R(MOT_REMISE).test(t);
+  return t.split('\n').map(l => lireLigne(l, avecRemise)).filter(Boolean);
+}
+
+// Remises (en moins) et frais (en plus) qui portent sur toute la facture : {texte, mt}
+function ajustementsOf(t) {
+  const out = [];
+  for (const l of t.split('\n')) {
+    const remise = R('^\\s*' + MOT_REMISE).test(l);
+    const frais = /^\s*(?:frais|port|emballage)(?![a-zà-ü])/i.test(l) && !/recouvrement/i.test(l);
+    const montants = l.match(R(MT, 'g'));
+    if ((remise || frais) && montants && !lireLigne(l, true)) {
+      const mt = Math.abs(nombre(montants[montants.length - 1]));
+      out.push({texte: l.trim(), mt: remise ? -mt : mt});
+    }
+  }
+  return out;
+}
+
+// Type de document, lu dans son titre : facture, avoir ou facture d'acompte
+function typeOf(t) {
+  const m = t.match(R("^\\s*(facture\\s+(?:d'|de\\s+)?acompte|facture\\s+d'avoir|note\\s+de\\s+cr[ée]dit|avoir(?=\\s*(?:$|n°|num|#|:|-))"
+    + "|facture(?!\\s+(?:d'origine|initiale|rectifi|ant[ée]rieure))(?![a-zà-ü]))"
+    + "|(facture\\s+(?:d'|de\\s+)?acompte|avoir|note\\s+de\\s+cr[ée]dit|facture)\\s*(?:n°|num[ée]ro|#)", 'im'));
+  const titre = m ? (m[1] || m[2]).toLowerCase() : '';
+  if (titre.includes('acompte')) return "Facture d'acompte";
+  if (titre.includes('avoir') || titre.includes('note')) return 'Avoir';
+  return titre ? 'Facture' : '';
+}
+
+// La première facture citée autre que le document lui-même : {numero, date ou vide}, sinon null
+function referenceOf(t, numero) {
+  const motif = R("factures?(?:\\s+(?:d'origine|d'acompte|initiale|rectifi[ée]e|ant[ée]rieure)\\s*:?\\s*|[^\\n]{0,30}?(?=n°|num[ée]ro|#))"
+    + "(?:n°|num[ée]ro|#)?\\s*:?\\s*(?=[\\w\\-\\/]*\\d)([A-Z0-9][\\w\\-\\/]*)([^\\n]*)", 'gi');
+  for (const m of t.matchAll(motif))
+    if (m[1] !== numero) return {numero: m[1], date: (m[2].match(R(D)) || [''])[0]};
+  return null;
+}
+
+// Les acomptes cités dans les totaux : {montants, verse (déjà versés ?)}
+function acomptesOf(t) {
+  const montants = [];
+  let verse = false;
+  for (const l of t.split('\n')) {
+    const m = l.match(R(`(${MT})\\s*€?\\s*$`));
+    if (!m || PAS_UNE_LIGNE.test(l) || /^\s*(reste|solde)/i.test(l) || lireLigne(l, true)
+        || !/acomptes?(?![a-zà-ü])|d[ée]j[àa]\s+(?:vers|r[ée]gl|pay)/i.test(l)) continue;
+    montants.push(Math.abs(nombre(m[1])));
+    verse = verse || m[1].startsWith('-') || /(?:vers[ée]|r[ée]gl[ée]|pay[ée])(?!r)|re[çc]u|d[ée]duit|d[ée]j[àa]/i.test(l);
+  }
+  return {montants, verse};
+}
+
+// Score : 1 point par mention obligatoire présente, ½ point si douteuse
+// Une mention compte si l'on sait qu'elle s'applique. « À vérifier » veut dire : le cas échéant,
+// ou sans objet pour ce type de document
+const compte = r => r.statut !== 'a_verifier';
+
+function scoreOf(rows) {
+  const req = rows.filter(compte);
+  const pts = req.reduce((s, r) => s + (r.statut === 'presente' ? 1 : r.statut === 'douteuse' ? .5 : 0), 0);
+  return Math.round(100 * pts / req.length);
+}
+
+// Verdict « dépôt sur une plateforme » : les données ★ qui s'appliquent sont-elles toutes là ?
+function plateformeOf(rows) {
+  const c = rows.filter(r => PLATEFORME.includes(r.id) && compte(r));
+  const manquantes = c.filter(r => r.statut === 'absente').map(r => r.mention);
+  const douteuses = c.filter(r => r.statut === 'douteuse').map(r => r.mention);
+  return {statut: manquantes.length ? 'rejet' : douteuses.length ? 'a_verifier' : 'pret', manquantes, douteuses};
+}
+
+// Les règles de l'entreprise cochées à l'étape 1. Elles ne comptent pas dans le score légal.
+function reglesOf(text, coches) {
+  const t = normalise(text), tableau = lignesOf(t);
+  const mails = [...new Set((t.match(/[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}/g) || []).map(m => m.toLowerCase()))];
+  const sirets = [...new Set((t.match(/\b\d{3} ?\d{3} ?\d{3} ?\d{5}\b/g) || []).map(m => m.replace(/ /g, '')))];
+  const code = t.match(R('code[ ]+(?:de[ ]+)?routage' + VALEUR.texte));
+  const x = {mails, routage: code ? code[1] : sirets[1] || '',
+    unites: tableau.length && tableau.every(l => l.unite) ? [...new Set(tableau.map(l => l.unite))].join(', ') : ''};
+  return METIER.filter(m => coches.includes(m.id)).map(m => {
+    const k = m.fn ? null : t.match(m.re);
+    const extrait = m.fn ? m.fn(x) : k ? (k.slice(1).find(Boolean) || k[0]).trim() : '';
+    return {id: m.id, code: m.code, mention: m.l, statut: extrait ? 'presente' : 'absente',
+      extrait: extrait.slice(0, 80), conseil: extrait ? '' : "Votre entreprise l'exige : l'ajouter sur la facture."};
+  });
+}
+
+// Texte nettoyé : espaces, apostrophes et tirets ordinaires
+function normalise(text) {
+  let t = text.replace(/ /g, ' ');
+  t = t.replace(/[  \t]/g, ' ');
+  t = t.replace(/’/g, "'").replace(/−/g, '-');
+  return t;
+}
+
+function analyse(text) {
+  const t = normalise(text);
+  const ids = sirensOf(t);
+  const typeDoc = typeOf(t);
+  const ref = referenceOf(t, (t.match(MENTIONS.find(m => m.id === 'num').re) || [])[1] || '');
+  // En franchise de TVA (art. 293 B), le vendeur n'a pas de n° de TVA : le 1er numéro lu est celui du client
+  const franchise = /293\s?B/i.test(t);
+  const tvas = tvasOf(t);
+  const x = {sirens: ids.valides, invalides: ids.invalides, tvas, tvaClient: tvas[franchise ? 0 : 1], pays: paysOf(t), ref, lignes: lignesOf(t), ajustements: ajustementsOf(t)};
+
+  // Montants : un nombre lu sur la même ligne que son libellé
+  const N = '((?:-\\s?)?\\d[\\d .,]*\\d)', HT = 'h\\.?t\\.?', FIN = '\\s*:?\\s*';
+  const ok = (...n) => n.every(Number.isFinite);
+  // Avec une remise globale, la facture peut porter deux totaux HT : avant (brut) et après (net)
+  let htBrut = amount(t, R(`(?:total|montant)\\s*(?:brut\\s*${HT}|${HT}\\s*(?:brut|avant\\s+remise))` + FIN + N));
+  const htNet = amount(t, R(`(?:(?:total|montant)\\s*(?:net\\s*${HT}|${HT}\\s*(?:net|apr[èe]s\\s+remise))|net\\s*(?:commercial|${HT}))` + FIN + N));
+  let ht = amount(t, R(`(?:total|montant)\\s*${HT}` + FIN + N));
+  if (htNet) { htBrut = htBrut || ht; ht = htNet; }
+  // Acompte : le net à payer est alors plus petit que le total TTC
+  const {montants: acomptes, verse} = ['Facture', ''].includes(typeDoc) ? acomptesOf(t) : {montants: [], verse: false};
+  const net = amount(t, R('(?:(?:net|reste|solde|total)\\s*à\\s*(?:payer|r[ée]gler|rembourser))(?:\\s*t\\.?t\\.?c\\.?)?' + FIN + N));
+  let ttc = amount(t, R('total\\s*t\\.?t\\.?c\\.?' + FIN + N));
+  const nNet = nombre(net);
+  let nTTC = nombre(ttc);
+  const deduit = acomptes.length > 0 && (verse || (ok(nNet, nTTC) && !proche(nTTC, nNet)));
+  if (!ttc && !deduit) { ttc = net; nTTC = nNet; }
+
+  // TVA : le total de TVA s'il existe, sinon la somme des lignes « TVA 20 % : … »
+  // (sans les lignes d'acompte, qui rappellent parfois leur propre TVA)
+  const tTVA = t.split('\n').filter(l => !(acomptes.length && /acompte/i.test(l))).join('\n');
+  let tva = amount(tTVA, R('total\\s+tva[^:\\n]*:\\s*' + N));
+  // Les lignes « TVA 20 % : 206,00 » : [taux, montant]
+  const parTaux = [...tTVA.matchAll(R('tva[^:\\n]*?(\\d{1,2}(?:[.,]\\d{1,2})?)\\s?%[^:\\n]*:\\s*' + N, 'gi'))].map(m => [nombre(m[1]), nombre(m[2])]);
+  if (!tva) {
+    if (parTaux.length) tva = fmt(somme(parTaux.map(([, m]) => m))) + ' €';
+    else tva = amount(tTVA, R('tva[^:\\n]*:\\s*' + N));
+  }
+
+  // Lignes du tableau : quantité × prix unitaire (moins la remise) doit donner le montant de la ligne
+  const tableau = x.lignes;
+  const ligneFausse = tableau.find(l => !l.juste);
+
+  // Totaux : HT + TVA = TTC. Si l'écart vient d'une remise ou de frais ajoutés après le total HT, on en tient compte
+  const ajust = somme(x.ajustements.map(a => a.mt));
+  const nHT = nombre(ht), nTVA = nombre(tva);
+  let base = nHT, ecart = '';
+  if (ok(nHT, nTVA, nTTC) && !proche(nHT + nTVA, nTTC)) {
+    if (x.ajustements.length && proche(nHT + ajust + nTVA, nTTC)) base = nHT + ajust;
+    else ecart = `${ht} + ${tva} ≠ ${ttc}`;
+  }
+  // Net à payer = TTC - acompte (la facture peut citer chaque acompte, puis leur total)
+  const nDu = ok(nTTC) ? nTTC : nHT + nTVA;
+  const netFaux = deduit && ok(nDu, nNet) && [somme(acomptes), Math.max(...acomptes)].every(a => !proche(nDu - a, nNet))
+    ? `${fmt(nDu)} € - ${fmt(somme(acomptes))} € ≠ ${net}` : '';
+  // Remises et frais : total avant remise (ou somme des lignes) + frais - remises = total HT
+  let remFausse = '';
+  if (x.ajustements.length && ok(nHT) && base === nHT && (htBrut || tableau.length)) {
+    const avant = htBrut ? nombre(htBrut) : somme(tableau.map(l => l.mt));
+    // « Remise déjà déduite : 50,00 € » est une simple information, à ne pas déduire une 2e fois
+    const dejaIncluse = proche(avant, nHT) && x.ajustements.some(a => /inclus|d[ée]duit|compris/i.test(a.texte));
+    if (!dejaIncluse && !proche(avant + ajust, nHT))
+      remFausse = `${fmt(avant)} € ${ajust >= 0 ? '+' : '-'} ${fmt(Math.abs(ajust))} € ≠ ${ht}`;
+  }
+  // Un taux à 0 % exige un motif d'exonération
+  const tauxZero = parTaux.some(([tx]) => tx === 0) || tableau.some(l => l.taux === 0);
+
+  // TVA : taux × base doit donner le montant. Base = total HT s'il n'y a qu'un taux,
+  // sinon la somme des lignes du tableau qui portent ce taux (sauf remise globale : sa répartition est inconnue)
+  const bases = {};
+  if (parTaux.length === 1 && ok(base)) bases[parTaux[0][0]] = base;
+  else if (!x.ajustements.length) for (const l of tableau) if (l.taux !== null) bases[l.taux] = (bases[l.taux] || 0) + l.mt;
+  const tf = parTaux.find(([tx, m]) => tx in bases && Math.abs(bases[tx] * tx / 100 - m) > 0.1);
+  const tvaFausse = tf && `${String(tf[0]).replace('.', ',')} % de ${fmt(bases[tf[0]])} € = ${fmt(bases[tf[0]] * tf[0] / 100)} €, et non ${fmt(tf[1])} €`;
+
+  // Dates : la date d'émission doit exister, l'échéance ne doit pas la précéder
+  // (sur un avoir, la date de la facture d'origine peut être lue avant : on préfère la date annoncée comme telle)
+  const dEmission = (t.match(R("(?:date\\s+(?:d'[ée]mission|de\\s+(?:la\\s+)?facture|de\\s+l'avoir)|[ée]mise?\\s+le)[^\\n]*?(" + D + ')')) || [])[1]
+    || (t.match(R(D)) || [''])[0];
+  const emission = dEmission && dateOf(dEmission);
+  const emissionProche = dEmission && dateOf(dEmission, true);
+  const dEcheance = (t.match(R('[ée]ch[ée]ance[^\\n]*?(' + D + ')')) || [])[1] || '';
+  const echeance = dEcheance && dateOf(dEcheance);
+
+  // Contrôles de cohérence : une mention trouvée mais suspecte devient « douteuse »
+  const DOUTES = {
+    siren: f => !f && x.invalides.length && {extrait: x.invalides[0], conseil: `Le numéro ${x.invalides[0]} ne passe pas le contrôle de clé du SIREN : faute de frappe probable.`},
+    sirenc: f => !f && x.sirens.length + x.invalides.length >= 2 && {extrait: x.invalides.find(n => n !== (x.sirens[0] || x.invalides[0])) || '', conseil: "Un autre numéro à 9 chiffres ne passe pas le contrôle de clé du SIREN : s'il s'agit du SIREN du client, il contient une erreur."},
+    tvav: f => f && !franchise && x.tvas.length && !x.tvas[0].juste && {extrait: x.tvas[0].texte, conseil: 'La clé du numéro de TVA ne correspond pas au SIREN qui suit : vérifier le numéro.'},
+    tvac: f => f && !x.tvaClient.juste && {extrait: x.tvaClient.texte, conseil: 'La clé du numéro de TVA du client ne correspond pas au SIREN qui suit : vérifier le numéro.'},
+    pays: f => f && x.pays.length < 2 && {extrait: '', conseil: "Le pays n'apparaît qu'une fois : l'indiquer pour le vendeur et pour le client."},
+    exo: f => !f && tauxZero && {statut: 'absente', extrait: '', conseil: 'Une ligne est à 0 % de TVA sans motif : indiquer la raison, par exemple « TVA non applicable, art. 293 B du CGI » ou « Autoliquidation ».'},
+    tot: f => f && (ecart ? {extrait: ecart, conseil: 'Le total HT plus la TVA ne donne pas le total TTC : vérifier les calculs.'}
+      : netFaux && {extrait: netFaux, conseil: "Le total TTC moins l'acompte ne donne pas le net à payer : vérifier les calculs."}),
+    ref: f => f ? !ref.date && {extrait: ref.numero, conseil: `La facture ${ref.numero} est citée sans sa date : ajouter la date.`}
+      : (typeDoc === 'Avoir' || deduit) && {statut: 'absente', extrait: '', conseil: typeDoc === 'Avoir'
+        ? "Un avoir doit citer la facture qu'il corrige : ajouter son numéro et sa date."
+        : "Un acompte est déduit : citer le numéro et la date de la facture d'acompte."},
+    rem: f => f && remFausse && {extrait: remFausse, conseil: 'Le total avant remise ou frais et le total HT ne concordent pas : vérifier les calculs.'},
+    ltva: f => {
+      if (f) return null;
+      if (!tableau.length) return {statut: 'a_verifier', extrait: '', conseil: "Les lignes du tableau n'ont pas pu être lues : vérifier que chacune porte son taux."};
+      if (franchise) return {statut: 'a_verifier', extrait: '', conseil: 'Sans objet : le vendeur ne facture pas de TVA (art. 293 B).'};
+      return (parTaux.length === 1 || tableau.some(l => l.taux !== null))
+        && {extrait: '', conseil: `Ligne « ${tableau.find(l => l.taux === null).lib.slice(0, 40)} » : ajouter le taux de TVA.`};
+    },
+    dprest: f => !f && typeDoc === "Facture d'acompte" && {statut: 'a_verifier', extrait: '', conseil: "Sur une facture d'acompte, indiquer la date de versement si elle est connue."},
+    date: f => f && dEmission && !emission && {extrait: dEmission, conseil: `La date ${dEmission} n'existe pas : vérifier la date d'émission.`},
+    qpu: f => {
+      const l = f && ligneFausse;
+      if (!l) return null;
+      const calcul = `${l.q} × ${fmt(l.pu)} €` + (l.attendu !== l.brut ? ' moins la remise' : '');
+      return {extrait: `${calcul} ≠ ${fmt(l.mt)} €`, conseil: `Ligne « ${l.lib.slice(0, 40)} » : ${calcul} = ${fmt(l.attendu)} €, et non ${fmt(l.mt)} €.`};
+    },
+    tva: f => f && tvaFausse && {extrait: tvaFausse, conseil: 'Le montant de TVA ne correspond pas au taux appliqué : vérifier le calcul.'},
+    ech: f => f && emissionProche && echeance && echeance < emissionProche && {extrait: dEcheance, conseil: `L'échéance (${dEcheance}) tombe avant la date d'émission (${dEmission}).`}
+  };
+
+  // Sur un avoir, les conditions de paiement sont en général sans objet
+  for (const id of ['ech', 'pen', 'ind', 'esc']) {
+    const autre = DOUTES[id];
+    DOUTES[id] = f => !f && typeDoc === 'Avoir'
+      ? {statut: 'a_verifier', extrait: '', conseil: "Sans objet en général sur un avoir : le client n'a rien à payer."} : autre?.(f);
+  }
+
+  // Ce qui a été trouvé, pour les mentions dont le motif de recherche ne suffit pas
+  const uniques = l => [...new Set(l)].join(', ');
+  const trouve = {
+    type: typeDoc, date: dEmission, ref: ref && [ref.numero, ref.date].filter(Boolean).join(' du '),
+    rem: x.ajustements.map(a => a.texte).join(' ; '),
+    ltva: uniques(tableau.filter(l => l.taux !== null).map(l => String(l.taux).replace('.', ',') + ' %')),
+    unite: uniques(tableau.map(l => l.unite).filter(Boolean))
+  };
+
+  const rows = MENTIONS.map(m => {
+    const found = m.fn ? m.fn(x) : m.re.test(t);
+    let extrait = '';
+    if (found && m.re) { const k = t.match(m.re); extrait = ((k[1] && m.id === 'num') ? k[1] : k[0]).split('\n')[0]; }
+    if (found && trouve[m.id]) extrait = trouve[m.id];
+    if (m.id === 'siren' && found) extrait = x.sirens[0];
+    if (m.id === 'sirenc' && found) extrait = x.sirens[1];
+    if (m.id === 'tvac' && found) extrait = x.tvaClient.texte;
+    if (m.id === 'pays' && found) extrait = [...new Set(x.pays.map(p => p[0].toUpperCase() + p.slice(1).toLowerCase()))].join(', ');
+    let statut = found ? 'presente' : (m.t === 'cas' ? 'a_verifier' : 'absente');
+    let conseil = found ? '' : m.fix;
+    const d = DOUTES[m.id]?.(found);
+    // d.statut impose le statut (par défaut : douteuse)
+    if (d) { statut = d.statut || 'douteuse'; extrait = d.extrait || extrait; conseil = d.conseil; }
+    return {id: m.id, code: CODES[m.id], plateforme: PLATEFORME.includes(m.id), groupe: m.g, mention: m.l, statut, extrait: extrait.slice(0, 80), conseil};
+  });
+  const champs = {
+    numero: rows.find(r => r.id === 'num').extrait,
+    type_document: typeDoc,
+    date: dEmission,
+    siren_vendeur: x.sirens[0] || '',
+    siren_client: x.sirens[1] || '',
+    total_ht: ht,
+    tva,
+    total_ttc: ttc,
+    acompte: deduit ? fmt(somme(acomptes)) + ' €' : '',
+    net_a_payer: net
+  };
+  return {mode: 'lecture du texte', score: scoreOf(rows), plateforme: plateformeOf(rows), champs, mentions: rows};
+}
+// Le fichier clients (onglet 4) : les mêmes règles que dans app.py
+const COLONNES = {
+  nom: ['nom', 'nomclient', 'client', 'raisonsociale', 'societe', 'denomination'],
+  siren: ['siren', 'siret', 'sirensiret', 'nsiren', 'numerosiren', 'numerosiret'],
+  tva: ['tva', 'ntva', 'numtva', 'numerotva', 'tvaintracommunautaire', 'ntvaintracommunautaire'],
+  adresse: ['adresse', 'adresse1', 'rue'],
+  cp: ['codepostal', 'cp'],
+  ville: ['ville', 'commune'],
+  pays: ['pays', 'country'],
+  type: ['type', 'typeclient']
+};
+const NOMS_COLONNES = {siren: 'SIREN', tva: 'n° de TVA', adresse: 'adresse', cp: 'code postal', ville: 'ville', pays: 'pays'};
+const EXEMPLE_CLIENTS = `nom;siren;tva;adresse;code postal;ville;pays
+Atelier Arraina;868 076 910;FR 59 868 076 910;12 rue des Halles;64200;Biarritz;France
+Ttipia Conseil;867 562 241;FR 01 867 562 241;3 avenue Foch;64100;Bayonne;France
+Menuiserie Oihana;;FR 21 873 377 915;8 chemin du Port;64500;Ciboure;France
+Boulangerie Lur;926 513 806;FR 25 926 513 805;1 place du Marché;64250;Espelette;France
+Garage Hegoalde;905 772 141;FR 83 791 344 971;;6400;Pau;France
+Studio Itsaso;791 344 971;;5 quai de la Nive;64100;Bayonne;
+Atelier Arraina SARL;868 076 910;FR 59 868 076 910;12 rue des Halles;64200;Biarritz;France
+Casa Miramar;;;Calle Mayor 4;20001;Donostia;Espagne
+`;
+const cle = t => t.normalize('NFKD').toLowerCase().replace(/[^a-z0-9]/g, '');
+
+// Lignes du fichier ; le séparateur (« ; », tabulation ou « , ») est deviné sur la première ligne
+function lireCsv(texte) {
+  const premiere = texte.split('\n')[0];
+  const sep = [';', '\t', ','].reduce((a, b) => premiere.split(b).length > premiere.split(a).length ? b : a);
+  const lignes = [];
+  let ligne = [], champ = '', guillemets = false;
+  for (let i = 0; i < texte.length; i++) {
+    const c = texte[i];
+    if (guillemets) {
+      if (c !== '"') champ += c;
+      else if (texte[i + 1] === '"') { champ += '"'; i++; }
+      else guillemets = false;
+    } else if (c === '"' && !champ) guillemets = true;
+    else if (c === sep) { ligne.push(champ); champ = ''; }
+    else if (c === '\n' || c === '\r') {
+      if (c === '\r' && texte[i + 1] === '\n') i++;
+      ligne.push(champ); lignes.push(ligne); ligne = []; champ = '';
+    } else champ += c;
+  }
+  if (champ || ligne.length) { ligne.push(champ); lignes.push(ligne); }
+  return lignes;
+}
+
+// Contrôle chaque client : SIREN, n° de TVA, adresse, pays, doublons. Ne modifie rien.
+function analyseClients(texte) {
+  const tableau = lireCsv(texte);
+  const titres = tableau[0] || [];
+  const colonnes = {};
+  titres.forEach((titre, i) => Object.entries(COLONNES).forEach(([nom, variantes]) => {
+    if (variantes.includes(cle(titre)) && !(nom in colonnes)) colonnes[nom] = i;
+  }));
+  const lignes = [], vus = new Map();
+  tableau.slice(1).forEach((valeurs, index) => {
+    const n = index + 2;
+    if (!('nom' in colonnes) || !valeurs.some(v => v.trim())) return;
+    // null : la colonne n'existe pas, le champ n'est pas contrôlé
+    const lu = c => c in colonnes ? (valeurs[colonnes[c]] || '').trim() : null;
+    const erreurs = [], alertes = [];
+    const nom = lu('nom'), pays = lu('pays'), cp = lu('cp');
+    const francais = ['', 'france', 'fr'].includes(cle(pays || ''));
+    const particulier = cle(lu('type') || '').includes('particulier');
+    const siren = lu('siren') === null ? null : lu('siren').replace(/[\s.\-]/g, '');
+    const complet = !!siren && /^([0-9]{9}|[0-9]{14})$/.test(siren);
+    if (!nom) erreurs.push('Nom du client manquant');
+    if (pays === '') erreurs.push('Pays manquant');
+    if (francais && !particulier) {
+      if (siren === '') erreurs.push('SIREN manquant');
+      else if (siren && !complet) erreurs.push('SIREN illisible : 9 chiffres attendus (14 pour un SIRET)');
+      else if (siren && !sirenValide(siren.slice(0, 9))) erreurs.push('SIREN faux : la clé de contrôle ne correspond pas');
+      const numero = lu('tva') === null ? null : lu('tva').replace(/[\s.\-]/g, '').toUpperCase();
+      if (numero === '') alertes.push('N° de TVA manquant');
+      else if (numero !== null) {
+        if (!/^FR[0-9A-Z]{2}[0-9]{9}$/.test(numero)) erreurs.push('N° de TVA mal écrit : FR, 2 caractères puis 9 chiffres');
+        else if (complet && numero.slice(4) !== siren.slice(0, 9)) erreurs.push('Le n° de TVA ne contient pas le même SIREN');
+        else if (/^[0-9]{2}$/.test(numero.slice(2, 4)) && Number(numero.slice(2, 4)) !== (12 + 3 * (Number(numero.slice(4)) % 97)) % 97) erreurs.push('N° de TVA faux : la clé ne correspond pas au SIREN');
+      }
+    }
+    const vides = ['adresse', 'cp', 'ville'].filter(c => lu(c) === '').map(c => NOMS_COLONNES[c]);
+    if (vides.length) erreurs.push('Adresse incomplète, il manque : ' + vides.join(', '));
+    if (francais && cp && !/^[0-9]{5}$/.test(cp)) alertes.push('Code postal à vérifier : 5 chiffres attendus (Excel efface parfois le 0 du début)');
+    const reperes = complet ? ['s:' + siren] : [];
+    if (nom) reperes.push('n:' + cle(nom) + '|' + cle(cp || ''));
+    const premier = reperes.map(r => vus.get(r)).find(Boolean);
+    if (premier) alertes.push(`Doublon probable de la ligne ${premier}`);
+    reperes.forEach(r => vus.has(r) || vus.set(r, n));
+    lignes.push({n, nom, valeurs, erreurs, alertes});
+  });
+  const manquantes = Object.entries(NOMS_COLONNES).filter(([c]) => !(c in colonnes)).map(([, l]) => l);
+  return {titres, lignes, manquantes, nomTrouve: 'nom' in colonnes};
+}
+
+// Les seules lignes à reprendre, avec leurs colonnes d'origine, pour Excel
+function csvClients(res) {
+  const sur = v => /^[=+\-@\t]/.test(v) ? "'" + v : v; // empêche Excel d'exécuter une cellule comme une formule
+  const cell = v => `"${String(v).replace(/"/g, '""')}"`;
+  const lignes = [['Ligne', 'À corriger', 'À vérifier', ...res.titres.map(sur)],
+    ...res.lignes.filter(l => l.erreurs.length || l.alertes.length)
+      .map(l => [l.n, l.erreurs.join(' / '), l.alertes.join(' / '), ...l.valeurs.map(sur)])];
+  return '\ufeff' + lignes.map(l => l.map(cell).join(';')).join('\r\n') + '\r\n';
+}
+
+/*endcore*/
+
+const SAMPLE = `FACTURE N° F-2027-0142
+Date d'émission : 12/03/2027
+Atelier Txoko SAS au capital de 5 000 €
+12 rue des Surfeurs, 64600 Anglet
+SIRET 935 836 544 00014 - RCS Bayonne
+TVA intracommunautaire : FR 38 935836544
+Facturé à : Maison Etxe SARL
+4 avenue de la Plage, 64200 Biarritz
+Date de prestation : 10/03/2027
+Désignation | Qté | Prix unitaire HT | Montant HT
+Atelier cuisine équipe (demi-journée) | 1 | 850,00 | 850,00
+Ingrédients et matériel | 12 | 15,00 | 180,00
+Total HT : 1 030,00 €
+TVA 20 % : 206,00 €
+Total TTC : 1 236,00 €
+Échéance : 11/04/2027 - paiement par virement
+Pénalités de retard : 3 fois le taux d'intérêt légal
+Pas d'escompte pour paiement anticipé`;
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LBL = {presente:['Présente','ok'], absente:['Absente','ko'], a_verifier:['À vérifier','wa'], douteuse:['Douteuse','wa']};
+const FLD = {type_document:'Type', numero:'Numéro', date:'Date', siren_vendeur:'SIREN vendeur', siren_client:'SIREN client', total_ht:'Total HT', tva:'TVA', total_ttc:'Total TTC', acompte:'Acompte déduit', net_a_payer:'Net à payer'};
+let current = null, text = '', nom = 'facture-exemple';
+
+// Phrase affichée pour le verdict « dépôt sur une plateforme »
+function verdictPlateforme(p) {
+  if (p.statut === 'rejet') return 'Serait rejetée par la plateforme : il manque ' + p.manquantes.join(', ') + '.';
+  if (p.statut === 'a_verifier') return 'À vérifier avant le dépôt : ' + p.douteuses.join(', ') + '.';
+  return 'Prête pour le dépôt : les données essentielles (★) sont présentes.';
+}
+
+// Version courte, pour l'écran : le détail des données en cause est dans la liste des corrections
+const PF_COURT = {rejet: '❌ serait rejetée', a_verifier: "⚠️ à vérifier avant l'envoi", pret: '✅ prête'};
+
+// Les cases des paramètres
+$('regles').innerHTML = [...new Set(METIER.map(m => m.g))].map(g => `<fieldset><legend>${g}</legend>`
+  + METIER.filter(m => m.g === g).map(m => `<label><input type="checkbox" value="${m.id}"><span>${m.l} <small>${m.code}</small></span></label>`).join('')
+  + '</fieldset>').join('');
+const coches = () => [...document.querySelectorAll('#regles input:checked')].map(c => c.value);
+// Le choix est gardé dans le navigateur (s'il refuse de l'enregistrer, il reste valable tant que la page est ouverte)
+try {
+  const gardees = (localStorage.getItem('regles') || '').split(',');
+  document.querySelectorAll('#regles input').forEach(c => c.checked = gardees.includes(c.value));
+} catch {}
+function afficherActives() {
+  const n = coches().length;
+  $('actives').hidden = !n;
+  $('actives').textContent = `Règles de votre entreprise actives : ${n} (modifiables dans ⚙️ Paramètres).`;
+}
+afficherActives();
+$('regles').addEventListener('change', () => {
+  try { localStorage.setItem('regles', coches().join(',')); } catch {}
+  afficherActives();
+  if (current) render(current);
+});
+$('ouvrirReglages').addEventListener('click', () => $('reglages').showModal());
+$('fermerReglages').addEventListener('click', () => $('reglages').close());
+
+// Onglet 4 : le fichier clients
+let clients;
+function telecharger(contenu, nom) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([contenu], {type: 'text/csv'}));
+  a.download = nom;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function montrerClients(texte, message) {
+  clients = analyseClients(texte);
+  const lu = clients.nomTrouve && clients.lignes.length;
+  $('etatClients').textContent = lu ? message : 'Aucun client lu. La première ligne doit contenir les titres des colonnes, dont « nom ».';
+  $('resultatClients').hidden = !lu;
+  if (!lu) return;
+  const fautes = clients.lignes.filter(l => l.erreurs.length);
+  const doutes = clients.lignes.filter(l => l.alertes.length && !l.erreurs.length);
+  $('colonnesAbsentes').hidden = !clients.manquantes.length;
+  $('colonnesAbsentes').textContent = `⚠️ Colonnes absentes, donc non contrôlées : ${clients.manquantes.join(', ')}.`;
+  $('compteClients').innerHTML = [['✅ Sans problème', clients.lignes.length - fautes.length - doutes.length], ['❌ À corriger', fautes.length], ['⚠️ À vérifier', doutes.length]]
+    .map(([titre, n]) => `<div>${titre}<strong>${n}</strong></div>`).join('');
+  const liste = [...fautes, ...doutes];
+  $('gesteClients').textContent = liste.length ? 'Corrigez ces lignes dans votre logiciel ou votre fichier, puis déposez-le à nouveau.' : '✅ Rien à signaler sur les colonnes contrôlées.';
+  $('tableClients').hidden = $('csvClients').hidden = !liste.length;
+  $('tableClients').innerHTML = '<tr><th>Ligne</th><th>Client</th><th>Problèmes</th></tr>' + liste.map(l =>
+    `<tr><td>${l.n}</td><td>${esc(l.nom || '(sans nom)')}</td><td>${[...l.erreurs.map(e => '❌ ' + esc(e)), ...l.alertes.map(a => '⚠️ ' + esc(a))].join('<br>')}</td></tr>`).join('');
+}
+$('fichierClients').addEventListener('change', async e => {
+  const fichier = e.target.files[0];
+  if (!fichier) return;
+  const octets = await fichier.arrayBuffer();
+  let texte;
+  try { texte = new TextDecoder('utf-8', {fatal: true}).decode(octets); }
+  catch { texte = new TextDecoder('windows-1252').decode(octets); } // CSV enregistré par un Excel français
+  montrerClients(texte, `Fichier « ${fichier.name} » analysé.`);
+  e.target.value = '';
+});
+$('demoClients').addEventListener('click', () => montrerClients(EXEMPLE_CLIENTS, "Fichier d'exemple analysé. Les clients sont fictifs."));
+$('modeleClients').addEventListener('click', () => telecharger('\ufeff' + EXEMPLE_CLIENTS, 'modele-clients.csv'));
+$('csvClients').addEventListener('click', () => telecharger(csvClients(clients), 'clients-a-corriger.csv'));
+
+// Les 4 onglets
+document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('nav button').forEach(autre => {
+    autre.setAttribute('aria-selected', autre === b);
+    $('onglet-' + autre.dataset.onglet).hidden = autre !== b;
+  });
+}));
+
+// Onglet « Comprendre la réforme » : compte à rebours et liste d'actions
+const jours = Math.round((new Date(2027, 8, 1) - new Date().setHours(0, 0, 0, 0)) / 864e5);
+$('rebours').textContent = jours > 0 ? `⏳ Vous êtes une TPE ou PME : plus que ${jours} jours avant le 1er septembre 2027`
+  : "L'obligation d'émettre des factures électroniques est en vigueur.";
+$('actions').addEventListener('change', () => {
+  const total = $('actions').querySelectorAll('input').length;
+  const faites = $('actions').querySelectorAll('input:checked').length;
+  $('pret').textContent = `${faites} étape(s) sur ${total}`;
+  $('pretBarre').style.width = 100 * faites / total + '%';
+});
+
+// Message à envoyer à la personne qui fait les factures
+function messageCorrection(champs, todo) {
+  const facture = ['la facture', champs?.numero, champs?.date && 'du ' + champs.date].filter(Boolean).join(' ');
+  const points = todo.map(r => `- ${r.mention} : ${r.conseil}`).join('\n');
+  return `Bonjour,\n\nVoici les points à corriger sur ${facture} :\n${points}\n\nMerci de m'envoyer la version corrigée.`;
+}
+$('copierMessage').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($('message').value); $('copierMessage').textContent = 'Copié'; }
+  catch { $('message').select(); $('copierMessage').textContent = 'Sélectionné : faites Ctrl+C'; }
+  setTimeout(() => $('copierMessage').textContent = 'Copier le message', 2500);
+});
+
+function render(res) {
+  current = res;
+  res.regles = reglesOf(text, coches());
+  const refus = res.regles.filter(r => r.statut === 'absente');
+  $('ligneRegles').hidden = !res.regles.length;
+  $('verdictRegles').textContent = `${refus.length ? '❌' : '✅'} ${res.regles.length - refus.length} sur ${res.regles.length}`;
+  $('verdictRegles').className = 'pf ' + (refus.length ? 'ko' : 'ok');
+  $('resultat').hidden = false;
+  $('pct').textContent = res.score + ' %';
+  const ko = res.mentions.filter(r => r.statut === 'absente').length;
+  const dt = res.mentions.filter(r => r.statut === 'douteuse').length;
+  const parts = [];
+  if (ko) parts.push(`${ko} absente${ko > 1 ? 's' : ''}`);
+  if (dt) parts.push(`${dt} douteuse${dt > 1 ? 's' : ''}`);
+  $('verdict').textContent = parts.length ? (ko ? '❌ ' : '⚠️ ') + parts.join(', ') : '✅ aucune erreur';
+  $('verdict').className = ko ? 'ko' : dt ? 'wa' : 'ok';
+  // Liste des corrections : d'abord les absentes, puis les douteuses
+  const todo = [...res.mentions.filter(r => r.statut === 'absente'), ...res.mentions.filter(r => r.statut === 'douteuse'), ...refus];
+  const groupes = [['❌ À ajouter', r => !refus.includes(r) && r.statut === 'absente'],
+    ['⚠️ À vérifier', r => !refus.includes(r) && r.statut === 'douteuse'],
+    ['🏢 Demandé par votre entreprise', r => refus.includes(r)]];
+  $('todo').innerHTML = groupes.map(([titre, dans]) => {
+    const liste = todo.filter(dans);
+    if (!liste.length) return '';
+    return `<li class="titre">${titre} (${liste.length})</li>` + liste.map(r => `<li><label><input type="checkbox" checked> <span><strong>${esc(r.mention)}</strong>${r.plateforme ? ' ★' : ''}<span class="conseil">${esc(r.conseil)}</span></span></label></li>`).join('');
+  }).join('');
+  $('bandeau').textContent = ko ? `❌ Votre facture est à corriger.`
+    : todo.length ? '⚠️ Votre facture est presque prête : quelques points à vérifier ci-dessous.'
+    : '✅ Votre facture est conforme : toutes les mentions attendues sont là.';
+  $('bandeau').className = 'bandeau ' + (ko ? 'ko' : todo.length ? 'wa' : 'ok');
+  // Le message ne reprend que les points cochés
+  const rediger = () => {
+    const choisis = [...$('todo').querySelectorAll('input')].flatMap((c, i) => c.checked ? [todo[i]] : []);
+    $('message').value = choisis.length ? messageCorrection(res.champs, choisis) : 'Cochez au moins un point pour préparer le message.';
+    $('copierMessage').disabled = !choisis.length;
+  };
+  $('todo').onchange = rediger;
+  rediger();
+  $('todo').hidden = !todo.length;
+  $('legende').hidden = !todo.length;
+  $('messageBloc').hidden = !todo.length;
+  $('geste3').textContent = todo.length
+    ? 'Tout est coché : décochez ce que vous ne voulez pas demander. Le message se met à jour.'
+    : 'Rien à corriger : votre facture est prête à être envoyée.';
+  $('fill').style.width = res.score + '%';
+  $('pf').textContent = PF_COURT[res.plateforme.statut];
+  $('pf').className = 'pf ' + {rejet: 'ko', a_verifier: 'wa', pret: 'ok'}[res.plateforme.statut];
+  $('fields').innerHTML = Object.entries(FLD).filter(([k]) => res.champs?.[k]).map(([k, l]) => `<dt>${l}</dt><dd>${esc(res.champs[k])}</dd>`).join('');
+  let g = '';
+  $('rows').innerHTML = [...res.mentions, ...res.regles.map(r => ({...r, groupe: 'Règles de votre entreprise'}))].map(r => {
+    const [lab, cls] = LBL[r.statut] || LBL.douteuse;
+    const head = r.groupe !== g ? (g = r.groupe, `<tr class="grp"><td colspan="4">${esc(g)}</td></tr>`) : '';
+    const info = r.statut === 'presente' ? `<span class="ex">${esc(r.extrait)}</span>` : esc(r.conseil);
+    return head + `<tr><td>${esc(r.mention)}${r.plateforme ? ' ★' : ''}</td><td class="st ${cls}">${lab}</td><td>${info}</td><td class="code">${esc(r.code)}</td></tr>`;
+  }).join('');
+  $('nb').textContent = res.mentions.length;
+}
+
+function setStatus(s) { $('status').textContent = s; }
+
+async function readPdf(file) {
+  setStatus('Lecture de « ' + file.name + ' »…');
+  $('resultat').hidden = true;
+  try {
+    const pdf = await pdfjsLib.getDocument({data: new Uint8Array(await file.arrayBuffer())}).promise;
+    let out = '';
+    for (let p = 1; p <= Math.min(pdf.numPages, 5); p++) {
+      const c = await (await pdf.getPage(p)).getTextContent();
+      out += c.items.map(i => i.str + (i.hasEOL ? '\n' : ' ')).join('') + '\n';
+    }
+    if (out.replace(/\s/g, '').length < 30) { setStatus("Ce PDF ne contient pas de texte lisible (facture scannée ?). Déposez un PDF généré par un logiciel de facturation."); return; }
+    text = out;
+    nom = file.name.replace(/\.pdf$/i, '');
+    render(analyse(text));
+    setStatus('« ' + file.name + ' » est analysée.');
+  } catch (e) {
+    setStatus("Impossible de lire ce fichier. Vérifiez qu'il s'agit bien d'un PDF, puis déposez-le à nouveau.");
+  }
+}
+
+// On vide le champ après lecture pour pouvoir redéposer le même fichier
+$('file').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) readPdf(f); });
+const drop = $('drop');
+['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f) readPdf(f); });
+
+$('demo').addEventListener('click', () => { text = SAMPLE; nom = 'facture-exemple'; render(analyse(SAMPLE)); setStatus("Facture d'exemple analysée. Elle est fictive et volontairement incomplète."); });
+
+$('copy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(JSON.stringify(current, null, 2)); $('copy').textContent = 'Copié'; }
+  catch { $('copy').textContent = 'Copie impossible'; }
+  setTimeout(() => $('copy').textContent = 'Copier le JSON', 1800);
+});
+
+// Exports : un fichier JSON complet, ou un CSV (séparateur « ; ») qui s'ouvre dans Excel
+function telecharger(contenu, type, ext) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([contenu], {type}));
+  a.download = `${nom}-controle.${ext}`;
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function toCsv(res) {
+  const cell = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const lignes = [['Groupe', 'Code EN 16931', 'Libellé', 'Statut', 'Valeur trouvée', 'Correction à faire'],
+    ['Synthèse', '', 'Score de conformité', '', res.score + ' %', ''],
+    ['Synthèse', '', 'Dépôt sur une plateforme', '', verdictPlateforme(res.plateforme), ''],
+    ['Synthèse', '', 'Méthode', '', res.mode, ''],
+    ...Object.entries(FLD).map(([k, l]) => ['Données extraites', '', l, '', res.champs?.[k] || '', '']),
+    ...res.mentions.map(r => [r.groupe, r.code + (r.plateforme ? ' ★' : ''), r.mention, (LBL[r.statut] || LBL.douteuse)[0], r.extrait, r.conseil]),
+    ...(res.regles || []).map(r => ['Règles de votre entreprise', r.code, r.mention, LBL[r.statut][0], r.extrait, r.conseil])];
+  return '﻿' + lignes.map(l => l.map(cell).join(';')).join('\r\n');
+}
+$('dlJson').addEventListener('click', () => current && telecharger(JSON.stringify(current, null, 2), 'application/json', 'json'));
+$('dlCsv').addEventListener('click', () => current && telecharger(toCsv(current), 'text/csv;charset=utf-8', 'csv'));
+
+// Analyse IA (si la page y a accès)
+let sample = null;
+(async () => {
+  try { sample = await window.claude?.use('sample'); } catch { sample = null; }
+  if (sample) $('iaBloc').hidden = false;
+})();
+
+$('ia').addEventListener('click', async () => {
+  if (!sample || !text) return;
+  const btn = $('ia');
+  btn.disabled = true; setStatus("Analyse IA en cours…");
+  const liste = MENTIONS.map(m => `- ${m.id} : ${m.l} (${m.t === 'req' ? 'obligatoire' : 'seulement le cas échéant'})`).join('\n');
+  const prompt = `Tu es expert en conformité des factures françaises (réforme de la facturation électronique).
+Voici le texte extrait d'une facture PDF :
+<facture>
+${text.slice(0, 12000)}
+</facture>
+Vérifie chacune de ces mentions :
+${liste}
+Statuts possibles : "presente", "absente", "douteuse" (présente mais incomplète ou ambiguë), "a_verifier" (mention le cas échéant non trouvée, ou sans objet pour ce type de document).
+Pour le SIREN du client, il faut un identifiant distinct de celui du vendeur.
+Réponds uniquement en JSON :
+{"champs":{"type_document":"","numero":"","date":"","siren_vendeur":"","siren_client":"","total_ht":"","tva":"","total_ttc":"","acompte":"","net_a_payer":""},
+"mentions":[{"id":"<id>","statut":"","extrait":"texte trouvé, 80 caractères max","conseil":"correction à faire en une phrase, vide si présente"}]}`;
+  try {
+    const r = await sample.json(prompt, {modelTier: 'default'});
+    const byId = Object.fromEntries((r.mentions || []).map(m => [m.id, m]));
+    const mentions = MENTIONS.map(m => {
+      const a = byId[m.id] || {};
+      return {id: m.id, code: CODES[m.id], plateforme: PLATEFORME.includes(m.id), groupe: m.g, mention: m.l, statut: LBL[a.statut] ? a.statut : 'douteuse', extrait: String(a.extrait || '').slice(0, 80), conseil: a.conseil || m.fix};
+    });
+    render({mode: 'analyse IA', score: scoreOf(mentions), plateforme: plateformeOf(mentions), champs: r.champs || {}, mentions});
+    setStatus("Analyse IA terminée : les étapes 2 et 3 affichent maintenant son résultat.");
+  } catch (e) {
+    setStatus(e?.code === 'rate_limited' ? 'Trop de demandes, réessayez dans une minute.' : "L'analyse IA n'a pas pu aboutir. Le résultat par lecture du texte reste affiché.");
+  }
+  btn.disabled = false;
+});
+
+// Ouverture : seule l'étape 1 est affichée
+setStatus(window.pdfjsLib ? '' : 'Le lecteur PDF ne s\'est pas chargé ; la facture d\'exemple reste disponible.');
+}
+</script>
+</body>
+</html>
