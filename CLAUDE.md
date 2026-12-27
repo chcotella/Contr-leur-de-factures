@@ -42,7 +42,7 @@ Version web (secours, d'origine) :
 - Modifie le minimum de lignes nécessaire. Ne réécris pas ce qui marche.
 - Ne lis que les parties du fichier utiles à la tâche.
 - N'ajoute ni fichier, ni dépendance, ni fonctionnalité que je n'ai pas demandés.
-- Ne touche jamais au README.md : c'est moi qui l'écris.
+- Ne modifie le README.md que si je le demande.
 - Après une modification qui marche, propose un commit avec un message court en français.
 
 ## Sources réglementaires

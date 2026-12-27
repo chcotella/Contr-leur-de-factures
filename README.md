@@ -1,34 +1,68 @@
 # Contrôleur de factures
 
-**Un MVP pour aider les TPE et PME à comprendre la réforme de la facturation électronique et à savoir si elles sont prêtes.**
+**Un MVP pour aider les TPE et PME à comprendre la réforme de la facturation électronique et à savoir si leurs factures sont prêtes.**
 
-Projet personnel de portfolio, conçu avec une démarche produit et développé avec l'aide d'une IA (Claude Code).
+### 👉 [Essayer la démo en ligne](https://amzhbh4qbpe3f6yrnvxappe.streamlit.app/)
+
+Sans compte, avec une facture d'exemple. Si l'application est en veille, cliquez sur le bouton de réveil et patientez un instant.
+
+[![Résultat du contrôle d'une facture : score de 76 %, verdict de dépôt et points à corriger](capture.jpg)](https://amzhbh4qbpe3f6yrnvxappe.streamlit.app/)
+
+**En bref**
+- **Le problème :** au 1er septembre 2027, les TPE et PME devront émettre des factures électroniques. Une donnée absente ou fausse peut suffire à bloquer une facture.
+- **La réponse :** expliquer la réforme, contrôler 29 mentions sur une facture PDF, puis donner un message de correction à copier.
+- **Mon rôle :** cadrage, choix produit, priorités et tests d'usage. Je ne suis pas développeuse : le code est écrit par une IA (Claude Code).
+- **Où j'en suis :** la première version est en ligne. La prochaine étape est d'écouter des utilisateurs.
 
 ## Le problème
 
 Depuis le 1er septembre 2026, toutes les entreprises doivent pouvoir recevoir des factures électroniques. Au 1er septembre 2027, les TPE et PME devront aussi les émettre pour leurs ventes à d'autres entreprises françaises, avec 4 nouvelles mentions obligatoires. Un PDF envoyé par e-mail ne suffira plus.
 
-Un dirigeant sans service comptable se pose alors trois questions :
+Un dirigeant sans service comptable, ou la personne qui fait ses factures, se pose alors trois questions :
 
 - Qu'est-ce qui change pour moi, et quand ?
 - Mes factures actuelles passeraient-elles ?
 - Que dois-je corriger en premier ?
 
-## Pour qui
-
-Le dirigeant de TPE ou de PME, ou la personne qui fait ses factures. L'outil porte uniquement sur les factures **émises** (les ventes).
-
 ## Ce que fait le MVP
+
+L'outil porte uniquement sur les factures **émises** (les ventes).
 
 | Onglet | Ce que l'utilisateur obtient |
 |---|---|
-| **1 · La réforme** | 7 questions à déplier : calendrier, champs obligatoires, changements, données propres et adresse de routage, amendes, fonctionnement de l'outil, conservation des données |
-| **2 · Suis-je prêt ?** | Une liste de 4 étapes à cocher, puis un bloc facultatif : 9 conseils sur les process, les données et l'équipe, et les champs à passer en revue |
+| **1 · La réforme** | 7 questions à déplier : calendrier, champs obligatoires, amendes, adresse de routage, conservation des données… |
+| **2 · Suis-je prêt ?** | 4 étapes à cocher, puis 9 conseils facultatifs sur les process, les données et l'équipe |
 | **3 · Ma facture** | Un score de conformité, un verdict sur le dépôt en plateforme et un message de correction à copier |
 | **4 · Mes clients** | Les SIREN, n° de TVA, adresses et doublons à corriger, avec un export |
 | **⚙️ Paramètres** | 23 données facultatives à cocher si l'entreprise les exige : n° de commande, contrat, IBAN… |
 
-Le contrôle d'une facture porte sur 29 mentions. Il vérifie leur présence, mais aussi leur cohérence : clé du SIREN, calcul de la TVA, totaux, dates.
+Le contrôle vérifie la présence des mentions, mais aussi leur cohérence : clé du SIREN, calcul de la TVA, totaux, dates.
+
+### La démo en 2 minutes
+
+1. Onglet 1 : ouvrir une question pour voir ce qui change.
+2. Onglet 3 : cliquer sur « Pas de facture ? Essayer avec un exemple ».
+3. Lire le score, puis décocher les points à ignorer : le message à copier se met à jour.
+4. Onglet 4 : analyser le fichier clients d'exemple.
+
+Pour aller plus loin, le dossier [`factures-test`](factures-test/) contient 20 factures fictives à déposer. La 01 est conforme, la 06 utilise un modèle d'avant la réforme et la 12 contient 9 erreurs.
+
+## Mes choix produit
+
+| Choix | Pourquoi |
+|---|---|
+| **Des règles explicites plutôt qu'une IA pour contrôler** | Sur un sujet réglementaire, chaque verdict doit être explicable et identique d'une fois à l'autre |
+| **Expliquer avant de contrôler** | Un score n'aide pas si l'on ne comprend pas la réforme |
+| **Un verdict « douteuse », entre présente et absente** | Une mention peut être là, mais fausse : un SIREN mal recopié, par exemple |
+| **Ne pas pénaliser ce qui ne s'applique pas** | Une mention « le cas échéant » ne doit pas faire baisser le score à tort |
+| **Séparer ce que la loi exige de ce que l'entreprise exige** | Un code service absent peut faire refuser une facture pourtant conforme. Ces règles se règlent à part et ne changent pas le score légal |
+| **Finir par un message à copier** | L'utilisateur repart avec une action, pas seulement un constat |
+| **Inclure le fichier clients** | Le SIREN du client devient obligatoire : une facture juste part d'un fichier propre |
+
+**Ce que j'ai laissé de côté**
+- **Générer une facture électronique** (Factur-X, UBL ou CII) : le MVP aide d'abord à comprendre et à contrôler.
+- **Se connecter aux plateformes agréées** : trop lourd pour valider l'utilité de l'outil.
+- **Les comptes utilisateurs et le traitement en masse** : inutiles pour un premier diagnostic.
 
 ## Le process, avant et après
 
@@ -44,36 +78,9 @@ Une facture refusée est rarement un problème de facture seule. L'erreur vient 
 
 La situation de départ reste à confirmer lors des entretiens utilisateurs.
 
-## La démo en 2 minutes
+### Et pour un grand compte ?
 
-1. Onglet 1 : ouvrir une question pour voir ce qui change.
-2. Onglet 3 : cliquer sur « Pas de facture ? Essayer avec un exemple ».
-3. Lire le score, puis décocher les points à ignorer : le message à copier se met à jour.
-4. Onglet 4 : analyser le fichier clients d'exemple.
-
-Le dossier [`factures-test`](factures-test/) contient 20 factures fictives à déposer. Par exemple, la facture 01 est conforme, la 06 utilise un modèle d'avant la réforme et la 12 contient 9 erreurs.
-
-## Mes choix produit
-
-| Choix | Pourquoi |
-|---|---|
-| **Des règles explicites plutôt qu'une IA pour contrôler** | Sur un sujet réglementaire, chaque verdict doit être explicable et identique d'une fois à l'autre |
-| **Expliquer avant de contrôler** | Un score n'aide pas si l'on ne comprend pas la réforme |
-| **Un verdict « douteuse », entre présente et absente** | Une mention peut être là, mais fausse : un SIREN mal recopié, par exemple |
-| **Ne pas pénaliser ce qui ne s'applique pas** | Une mention « le cas échéant » ne doit pas faire baisser le score à tort |
-| **Séparer ce que la loi exige de ce que l'entreprise exige** | Un code service absent peut faire refuser une facture pourtant conforme. Ces règles se cochent une fois dans les Paramètres et ne changent pas le score légal |
-| **Finir par un message à copier** | L'utilisateur repart avec une action, pas seulement un constat |
-| **Inclure le fichier clients** | Le SIREN du client devient obligatoire : une facture juste part d'un fichier propre |
-
-## Ce que j'ai laissé de côté
-
-- **Générer une facture électronique** (Factur-X, UBL ou CII) : le MVP aide d'abord à comprendre et à contrôler. C'est une piste pour la V2.
-- **Se connecter aux plateformes agréées** : trop lourd pour valider l'utilité de l'outil.
-- **Les comptes utilisateurs et le traitement en masse** : inutiles pour un premier diagnostic.
-
-## Et pour un grand compte ?
-
-Le MVP vise les TPE et PME. Dans un grand groupe, la logique reste la même, mais le process change d'échelle :
+Dans un grand groupe, la logique reste la même, mais le process change d'échelle :
 
 | Sujet | Ce qu'il faudrait prévoir |
 |---|---|
@@ -88,22 +95,17 @@ Je commencerais par une seule entité, pour mesurer les rejets et ajuster les r�
 
 ## Comment j'ai travaillé avec l'IA
 
-Je ne suis pas développeuse. J'ai tenu le rôle produit, et Claude Code a écrit le code.
+J'ai tenu le rôle produit, et Claude Code a écrit le code.
 
 1. **Cadrer.** J'ai d'abord écrit un cahier des charges : problème, cible, périmètre et hors périmètre.
 2. **Fixer les règles du jeu.** Un fichier d'instructions ([`CLAUDE.md`](CLAUDE.md)) impose à l'IA une tâche à la fois, un plan avant les gros changements et aucun ajout non demandé.
 3. **Partir de sources fiables.** J'ai fourni la fiche FNFE-MPE sur les données requises. Les dates et les amendes ont été vérifiées sur des sites officiels.
-4. **Avancer par petits lots.** À chaque version, j'ai réagi à l'écran et réorienté : parcours par étapes, règles facultatives sorties du parcours vers les Paramètres, explication de la réforme placée avant le contrôle.
-5. **Contrôler.** L'IA a créé 20 factures fictives, avec un résultat attendu pour chacune. Elles sont rejouées quand les règles changent.
-
-## Comment je vérifie que ça marche
-
-Chaque facture de test a un résultat attendu, écrit dans [`resultats-attendus.md`](factures-test/resultats-attendus.md) : score, verdict et alertes. Au 27 décembre 2026, la version Python donne le résultat attendu sur les 20 factures.
-
-Ces factures sont fictives. Il reste à confronter l'outil à de vraies factures.
+4. **Avancer par petits lots.** À chaque version, j'ai réagi à l'écran et réorienté : parcours par étapes, checklist réduite de 6 à 4 étapes, règles facultatives déplacées dans les Paramètres, explication de la réforme placée avant le contrôle.
+5. **Contrôler.** L'IA a créé 20 factures fictives, avec un [résultat attendu](factures-test/resultats-attendus.md) pour chacune : score, verdict et alertes. Au 27 décembre 2026, les 20 donnent le résultat attendu.
 
 ## Les limites
 
+- L'outil n'a été testé que sur des factures fictives. Il reste à le confronter à de vraies factures.
 - Les factures scannées ne sont pas lues : le PDF doit contenir du texte.
 - La lecture se fait par mots-clés. Une présentation très inhabituelle peut tromper l'outil.
 - Il vérifie qu'un SIREN est bien formé, pas que l'entreprise existe.
@@ -113,7 +115,7 @@ Ces factures sont fictives. Il reste à confronter l'outil à de vraies factures
 
 **La prochaine étape : écouter des utilisateurs.** Je n'ai pas encore mené d'entretiens. J'en prévois 5, de 20 minutes, avec des dirigeants de TPE ou PME et des comptables, pour savoir comment ils préparent l'échéance de 2027, ce qui les inquiète et ce qu'ils vérifient aujourd'hui sur une facture.
 
-**Ce que je mesurerais avec de vrais utilisateurs :**
+**Ce que je mesurerais :**
 - la part des factures corrigées après un premier contrôle ;
 - la part des utilisateurs qui savent dire ce qu'il leur reste à faire ;
 - le taux de fausses alertes.
@@ -124,7 +126,7 @@ Ces factures sont fictives. Il reste à confronter l'outil à de vraies factures
 - une estimation des sanctions encourues ;
 - un historique des factures contrôlées.
 
-## Lancer le projet
+## Lancer le projet sur son ordinateur
 
 Il faut Python installé sur l'ordinateur.
 
